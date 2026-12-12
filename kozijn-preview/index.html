@@ -240,15 +240,20 @@ function zip(files){ // stored (no compression)
   e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...chunks,...central,new Uint8Array(e.buffer)]);
 }
+function browserSave(name,blob){ // plain website: no Claude downloads API
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
 (async()=>{
   const dl=await (window.claude?.use?.("downloads")??Promise.resolve(null)).catch(()=>null);
-  if(!dl) return;
   document.getElementById("exportbar").hidden=false;
   const em=document.getElementById("exmsg");
   document.getElementById("exportBtn").addEventListener("click",async()=>{
     let obj; try{ obj=makeObj(); }catch(e){ em.textContent="Fix the error above first."; return; }
     const name=`kozijn_${P.W}x${P.H}.zip`;
-    try{ await dl.save({filename:name,data:zip([["kozijn.obj",obj],["kozijn.mtl",MTL]])}); em.textContent=`Saved ${name}.`; }
+    const data=zip([["kozijn.obj",obj],["kozijn.mtl",MTL]]);
+    try{ if(dl) await dl.save({filename:name,data}); else browserSave(name,data); em.textContent=`Saved ${name}.`; }
     catch(err){ em.textContent= err?.code==="declined" ? "Export cancelled." : "Export is not available here."; }
   });
 })();
