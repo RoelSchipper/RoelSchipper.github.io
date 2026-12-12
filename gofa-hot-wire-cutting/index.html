@@ -1,0 +1,422 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GoFa Hot-Wire Cutting</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab cell viewport on the left, teach-pendant style control panel on the right (stacks below on phones) */
+:root {
+  --bg: #eef0f1;
+  --panel: #ffffff;
+  --fg: #1d2328;
+  --muted: #5f6a73;
+  --line: #d5dade;
+  --accent: #1f5fbf;
+  --hot: #d2501e;
+  --stage: #e4e7e9;
+  --code-bg: #f3f5f6;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15191c; --panel: #1d2226; --fg: #e6eaed; --muted: #95a1aa; --line: #2e353b;
+  --accent: #6ea2f0; --hot: #ff8a55; --stage: #23292e; --code-bg: #161a1d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15191c; --panel: #1d2226; --fg: #e6eaed; --muted: #95a1aa; --line: #2e353b;
+  --accent: #6ea2f0; --hot: #ff8a55; --stage: #23292e; --code-bg: #161a1d; color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; }
+.app { display: grid; grid-template-columns: minmax(0,1fr) 330px; height: 100%; }
+.stage { position: relative; min-width: 0; background: var(--stage); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font: 12px var(--f-mono); color: var(--muted); pointer-events: none; }
+.panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
+  padding-block: 20px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 26px/1.1 var(--f-display); margin: 4px 0 6px; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+label { font: 500 13px var(--f-body); }
+select, button, input[type=range] { font: inherit; }
+select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button { flex: 1; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font-weight: 500; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); }
+.count { font: 500 13px var(--f-mono); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; color: var(--muted); }
+.rapid { font: 12.5px/1.6 var(--f-mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: pre; min-height: 3.2em; }
+.rapid .cur { color: var(--accent); }
+.rapid .dim { color: var(--muted); }
+.joints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.joints div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+.joints b { display: block; font: 500 11px var(--f-mono); color: var(--muted); }
+.joints span { font: 500 15px var(--f-mono); font-variant-numeric: tabular-nums; }
+.joints .on { color: var(--hot); }
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin: 0; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage { height: 62vh; min-height: 320px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage"><div class="hint">drag to orbit · scroll to zoom</div></div>
+  <aside class="panel">
+    <div>
+      <div class="eyebrow">CIEM5308 · robot cell sketch</div>
+      <h1>ABB CRB 15000 GoFa cutting EPS with a hot wire</h1>
+      <p class="sub">The cobot carries a bow-type hot-wire cutter. The two wire ends follow different curves, so the cut face is a ruled surface: a mould face for casting concrete.</p>
+    </div>
+
+    <div class="group">
+      <label for="pattern">Cut surface</label>
+      <select id="pattern">
+        <option value="hypar">Hyperbolic paraboloid (twisted)</option>
+        <option value="wave">Ruled wave</option>
+        <option value="extrude">Vertical extrusion</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <button id="play" class="primary">Pause</button>
+        <button id="restart">Restart</button>
+      </div>
+      <label for="speed">Speed <span id="speedVal" style="font-family:var(--f-mono)">1.0×</span></label>
+      <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1">
+    </div>
+
+    <div class="group">
+      <div class="count"><span id="stepLabel">Approach</span><span id="pct">0%</span></div>
+      <div class="progress"><i id="bar"></i></div>
+    </div>
+
+    <div class="group">
+      <div class="eyebrow">Current instruction (RAPID-style)</div>
+      <div class="rapid" id="rapid"></div>
+    </div>
+
+    <div class="group">
+      <div class="eyebrow">Robot and tool state (approx.)</div>
+      <div class="joints">
+        <div><b>J1 °</b><span id="j1">0.0</span></div>
+        <div><b>J2 °</b><span id="j2">0.0</span></div>
+        <div><b>J3 °</b><span id="j3">0.0</span></div>
+        <div><b>Wire tilt °</b><span id="tilt">0.0</span></div>
+        <div><b>Wire x mm</b><span id="wx">0</span></div>
+        <div><b>Wire</b><span id="heat">off</span></div>
+      </div>
+    </div>
+
+    <p class="note">EPS block 220 × 120 × 140 mm on a post, wire 240 mm. Real hot-wire feed is around 5 mm/s, so the 340 mm pass shown here runs about 10× faster than reality at 1× speed. Kinematics are simplified: the arm is solved to the wrist, and the tool orientation is drawn directly.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
+camera.position.set(1.15, 0.7, 0.95);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.2, 0.32);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 0.4; controls.maxDistance = 4;
+
+function applyTheme(){
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim() || '#e4e7e9';
+  scene.background = new THREE.Color(c);
+}
+applyTheme();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch(e){}
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(0.8, 1.6, 0.9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: 0.1, far: 4 });
+scene.add(sun);
+const glow = new THREE.PointLight(0xff6a2a, 0, 0.35); scene.add(glow);
+
+// ---- materials
+const M = (color, o={}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o));
+const mWhite = M(0xf3f4f4), mGrey = M(0xb9bec2), mDark = M(0x3a3f44, { roughness: 0.7 });
+const mAlu = M(0xc9ced2, { metalness: 0.45, roughness: 0.4 }), mSlot = M(0x8e959b, { metalness: 0.4 });
+const mBlue = M(0x2c5fae);
+const mFoam = M(0xeef2f5, { roughness: 0.95, side: THREE.DoubleSide });
+const mFoamGhost = M(0xeef2f5, { roughness: 0.95, transparent: true, opacity: 0.45, depthWrite: false });
+const mKerf = M(0xd9a441, { roughness: 0.8, side: THREE.DoubleSide, emissive: 0x6a3a00, emissiveIntensity: 0.25 });
+const mOff = M(0xeef2f5, { roughness: 0.95, transparent: true, opacity: 1, side: THREE.DoubleSide });
+const mWire = new THREE.MeshStandardMaterial({ color: 0x777c80, metalness: 0.8, roughness: 0.3, emissive: 0xff5a1a, emissiveIntensity: 0 });
+
+function box(w,h,d,mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.castShadow = m.receiveShadow = true; return m; }
+function cyl(r,len,mat,axis){ const g = new THREE.CylinderGeometry(r,r,len,32);
+  if(axis==='x') g.rotateZ(Math.PI/2); if(axis==='z') g.rotateX(Math.PI/2);
+  const m = new THREE.Mesh(g,mat); m.castShadow = m.receiveShadow = true; return m; }
+// a cylinder whose ends are placed in world space each frame
+function strut(r, mat){ const m = cyl(r, 1, mat); scene.add(m); return m; }
+const UP = V(0,1,0);
+function place(m, a, b){
+  const d = b.clone().sub(a), len = d.length();
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.scale.set(1, Math.max(len, 1e-4), 1);
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+}
+
+// ---- aluminium profile table
+const table = box(1.5, 0.04, 0.95, mAlu); table.position.set(0.05, -0.02, 0.2); scene.add(table);
+for(let i=0;i<22;i++){ const s = box(1.5, 0.002, 0.006, mSlot); s.position.set(0.05, 0.0005, -0.25 + i*0.043); s.receiveShadow = true; scene.add(s); }
+const cabinet = box(1.5, 0.5, 0.95, mBlue); cabinet.position.set(0.05, -0.29, 0.2); scene.add(cabinet);
+
+// ---- robot (metres)
+const H = 0.265, L1 = 0.444, L2 = 0.470;
+const plate = box(0.22, 0.012, 0.22, mAlu); plate.position.y = 0.006; scene.add(plate);
+const base = cyl(0.075, 0.10, mGrey); base.position.y = 0.062; scene.add(base);
+const yawG = new THREE.Group(); scene.add(yawG);
+const column = cyl(0.065, H - 0.11, mGrey); column.position.y = 0.11 + (H-0.11)/2; yawG.add(column);
+const shDrum = cyl(0.07, 0.15, mGrey, 'z'); shDrum.position.y = H; yawG.add(shDrum);
+const shoulder = new THREE.Group(); shoulder.position.y = H; yawG.add(shoulder);
+const upper = cyl(0.048, L1, mGrey, 'x'); upper.position.x = L1/2; shoulder.add(upper);
+const elDrum = cyl(0.058, 0.13, mGrey, 'z'); elDrum.position.x = L1; shoulder.add(elDrum);
+const elbow = new THREE.Group(); elbow.position.x = L1; shoulder.add(elbow);
+const fore = cyl(0.04, L2, mWhite, 'x'); fore.position.x = L2/2; elbow.add(fore);
+const wrDrum = new THREE.Mesh(new THREE.SphereGeometry(0.046, 24, 16), mWhite); wrDrum.position.x = L2; wrDrum.castShadow = true; elbow.add(wrDrum);
+const wrLink = strut(0.036, mWhite), flange = strut(0.032, mGrey);
+
+// ---- hot-wire bow
+const WIRE = 0.24, ARM = 0.11;
+const spine = strut(0.012, mDark), armTop = strut(0.009, mDark), armBot = strut(0.009, mDark);
+const mount = strut(0.022, mDark), wire = strut(0.0016, mWire);
+wire.castShadow = false;
+const spring = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), M(0xd03a2a)); scene.add(spring);
+
+// ---- foam block on post
+const BX = 0.11, YB = 0.12, YT = 0.24, Z0 = 0.50, ZBACK = 0.64;
+const post = box(0.06, YB, 0.03, mDark); post.position.set(0, YB/2, 0.625); scene.add(post);
+const clampPlate = box(0.10, 0.006, 0.05, mDark); clampPlate.position.set(0, YB - 0.003, 0.615); scene.add(clampPlate);
+
+const PATTERNS = {
+  hypar:  { zB: x => Z0 + 0.04 + 0.25*x, zT: x => Z0 + 0.04 - 0.25*x },
+  wave:   { zB: x => Z0 + 0.04 + 0.022*Math.sin(x/BX*Math.PI*1.5), zT: x => Z0 + 0.04 - 0.022*Math.sin(x/BX*Math.PI*1.5 + 0.9) },
+  extrude:{ zB: x => Z0 + 0.025 + 0.035*Math.cos(x/BX*Math.PI/2), zT: x => Z0 + 0.025 + 0.035*Math.cos(x/BX*Math.PI/2) }
+};
+let P = PATTERNS.hypar;
+const clampZ = z => Math.max(Z0 + 0.004, Math.min(ZBACK - 0.01, z));
+const ruled = (x, t) => clampZ(P.zB(x) + (P.zT(x) - P.zB(x)) * t);
+
+// slab between two surfaces z=front(x,t), z=back(x,t), t=0 bottom, t=1 top
+function slab(x0, x1, front, back, N){
+  const pos = [];
+  const pt = (x, t, f) => [x, YB + t*(YT-YB), f(x,t)];
+  const quad = (a,b,c,d) => pos.push(...a,...b,...c, ...a,...c,...d);
+  for(let i=0;i<N;i++){
+    const xa = x0 + (x1-x0)*i/N, xb = x0 + (x1-x0)*(i+1)/N;
+    const FBa = pt(xa,0,front), FTa = pt(xa,1,front), BBa = pt(xa,0,back), BTa = pt(xa,1,back);
+    const FBb = pt(xb,0,front), FTb = pt(xb,1,front), BBb = pt(xb,0,back), BTb = pt(xb,1,back);
+    quad(FBa, FBb, FTb, FTa); quad(FTa, FTb, BTb, BTa); quad(BTa, BTb, BBb, BBa); quad(BBa, BBb, FBb, FBa);
+    if(i===0) quad(FBa, FTa, BTa, BBa);
+    if(i===N-1) quad(FBb, BBb, BTb, FTb);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function strip(x0, x1, N){
+  const pos = [];
+  for(let i=0;i<N;i++){
+    const xa = x0 + (x1-x0)*i/N, xb = x0 + (x1-x0)*(i+1)/N;
+    const a = [xa,YB,ruled(xa,0)], b = [xb,YB,ruled(xb,0)], c = [xb,YT,ruled(xb,1)], d = [xa,YT,ruled(xa,1)];
+    pos.push(...a,...b,...c, ...a,...c,...d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const flat = (z) => () => z;
+const whole = new THREE.Mesh(new THREE.BoxGeometry(2*BX, YT-YB, ZBACK-Z0), mFoamGhost);
+whole.position.set(0, (YB+YT)/2, (Z0+ZBACK)/2); whole.renderOrder = 2; scene.add(whole);
+const wholeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(whole.geometry), new THREE.LineBasicMaterial({ color: 0x9aa3aa }));
+whole.add(wholeEdges);
+const kerf = new THREE.Mesh(new THREE.BufferGeometry(), mKerf); scene.add(kerf);
+let remain, offcut;
+function buildFoam(){
+  [remain, offcut].forEach(m => { if(m){ scene.remove(m); m.geometry.dispose(); } });
+  remain = new THREE.Mesh(slab(-BX, BX, ruled, flat(ZBACK), 48), mFoam);
+  remain.castShadow = remain.receiveShadow = true; scene.add(remain);
+  offcut = new THREE.Mesh(slab(-BX, BX, flat(Z0), ruled, 48), mOff);
+  offcut.castShadow = true; scene.add(offcut);
+}
+
+// ---- tool pose: wire mid point m, wire direction d (bottom→top)
+function cutPose(x){
+  const zb = P.zB(x), zt = P.zT(x);
+  return { m: V(x, (YB+YT)/2, (zb+zt)/2), d: V(0, YT-YB, zt-zb).normalize() };
+}
+const HOME = { m: V(0.18, 0.30, 0.36), d: V(0,1,0) };
+function backDir(m, d){ // from wire toward robot, tilted up, perpendicular to wire
+  const b = V(-m.x, 0, -m.z).normalize().add(V(0,0.35,0));
+  b.addScaledVector(d, -b.dot(d)); return b.normalize();
+}
+
+// ---- program
+const XS = -0.17, XE = 0.17;
+let segs = [], total = 0, cutStart = 0, cutEnd = 0;
+function buildProgram(kind){
+  P = PATTERNS[kind]; buildFoam();
+  segs = []; total = 0;
+  const add = (s) => { s.t0 = total; segs.push(s); total += s.dur; };
+  const start = cutPose(XS), end = cutPose(XE);
+  add({ kind: 'J', from: HOME, to: start, dur: 1.5, label: 'Approach', code: 'MoveJ pCutStart, v500, fine, tWire;' });
+  add({ kind: 'H', pose: start, dur: 1.0, heatTo: 1, label: 'Heating wire', code: 'SetDO doWireHeat, 1;  WaitTime 1.0;' });
+  add({ kind: 'C', dur: 7.0, label: 'Cutting', code: '' });
+  cutStart = segs[2].t0; cutEnd = cutStart + 7.0;
+  add({ kind: 'H', pose: end, dur: 0.5, heatTo: 0, label: 'Wire off', code: 'SetDO doWireHeat, 0;' });
+  add({ kind: 'R', pose: end, dur: 1.4, label: 'Off-cut released', code: '! remove off-cut, mould face ready' });
+  add({ kind: 'J', from: end, to: HOME, dur: 1.5, label: 'Return home', code: 'MoveAbsJ jHome, v500, fine, tWire;' });
+  add({ kind: 'W', pose: HOME, dur: 2.0, label: 'Done', code: '! end of routine' });
+}
+
+const ease = u => u*u*(3-2*u);
+function lerpPose(a, b, u){
+  const e = ease(u);
+  const pa = Math.atan2(a.m.z, a.m.x), pb = Math.atan2(b.m.z, b.m.x);
+  const ra = Math.hypot(a.m.x, a.m.z), rb = Math.hypot(b.m.x, b.m.z);
+  let dp = pb - pa; dp = Math.atan2(Math.sin(dp), Math.cos(dp));
+  const phi = pa + dp*e, r = ra + (rb-ra)*e;
+  return { m: V(r*Math.cos(phi), a.m.y + (b.m.y-a.m.y)*e + Math.sin(Math.PI*e)*0.04, r*Math.sin(phi)), d: a.d.clone().lerp(b.d, e).normalize() };
+}
+
+const deg = r => r * 180 / Math.PI;
+function solveArm(w){
+  const yaw = Math.atan2(-w.z, w.x);
+  const r = Math.hypot(w.x, w.z), h = w.y - H;
+  const dd = Math.min(Math.hypot(r, h), L1 + L2 - 1e-4);
+  const c2 = (dd*dd - L1*L1 - L2*L2) / (2*L1*L2);
+  const q2 = Math.acos(Math.max(-1, Math.min(1, c2)));
+  const q1 = Math.atan2(h, r) + Math.atan2(L2*Math.sin(q2), L1 + L2*Math.cos(q2));
+  yawG.rotation.y = yaw; shoulder.rotation.z = q1; elbow.rotation.z = -q2;
+  return [deg(yaw), 90 - deg(q1), deg(q2) - 90];
+}
+function setTool(pose){
+  const { m, d } = pose, b = backDir(m, d);
+  const top = m.clone().addScaledVector(d, WIRE/2), bot = m.clone().addScaledVector(d, -WIRE/2);
+  const sTop = top.clone().addScaledVector(b, ARM), sBot = bot.clone().addScaledVector(b, ARM);
+  place(wire, bot, top); place(armTop, top, sTop); place(armBot, bot, sBot);
+  place(spine, sBot.clone().addScaledVector(d, -0.01), sTop.clone().addScaledVector(d, 0.01));
+  spring.position.copy(sTop);
+  const sm = m.clone().addScaledVector(b, ARM), fl = sm.clone().addScaledVector(b, 0.035), wc = fl.clone().addScaledVector(b, 0.10);
+  place(mount, sm, fl); place(flange, fl, fl.clone().addScaledVector(b, 0.012)); place(wrLink, fl, wc);
+  // the elbow-group sphere sits at the arm's wrist; the arm is solved so it lands on wc
+  glow.position.copy(m);
+  return solveArm(wc);
+}
+
+// ---- UI
+const $ = id => document.getElementById(id);
+let playing = true, speed = 1, time = 0, lastCode = '';
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('restart').onclick = () => { time = 0; };
+$('speed').oninput = e => { speed = +e.target.value; $('speedVal').textContent = speed.toFixed(2).replace(/0$/,'') + '×'; };
+$('pattern').onchange = e => { buildProgram(e.target.value); time = 0; };
+
+function setHeat(h){
+  mWire.emissiveIntensity = 1.6*h;
+  mWire.color.setRGB(0.47 + 0.4*h, 0.49 - 0.15*h, 0.5 - 0.3*h);
+  glow.intensity = 1.2*h;
+  const el = $('heat'); el.textContent = h > 0.5 ? 'hot' : (h > 0.02 ? 'warm' : 'off'); el.className = h > 0.02 ? 'on' : '';
+}
+const NPTS = 40;
+
+function update(){
+  if(time >= total) time = 0;
+  let si = 0; while(si < segs.length-1 && segs[si+1].t0 <= time) si++;
+  const s = segs[si], u = Math.min(1, (time - s.t0) / s.dur);
+  let pose, heat = 0, code = s.code, xw;
+
+  if(s.kind === 'J') pose = lerpPose(s.from, s.to, u);
+  else if(s.kind === 'C'){ xw = XS + (XE - XS) * u; pose = cutPose(xw); heat = 1;
+    code = `MoveL pCut{${Math.min(NPTS, Math.floor(u*NPTS)+1)}}, v5, z1, tWire;`; }
+  else pose = s.pose;
+  if(s.kind === 'H') heat = s.heatTo ? u : 1 - u;
+  setHeat(heat);
+  const J = setTool(pose);
+
+  // foam state
+  const cutting = time >= cutStart && time < cutEnd;
+  const done = time >= cutEnd;
+  whole.visible = !done;
+  kerf.visible = cutting || (done === false && time >= cutStart);
+  if(cutting){
+    const xc = Math.min(BX, XS + (XE - XS) * u);
+    if(xc > -BX){ kerf.geometry.dispose(); kerf.geometry = strip(-BX, xc, 40); } else kerf.visible = false;
+  }
+  remain.visible = done; offcut.visible = done;
+  if(done){
+    let k = 0;
+    if(s.kind === 'R') k = ease(u); else if(si > segs.findIndex(x => x.kind === 'R')) k = 1;
+    offcut.position.set(0, -0.06*k*k, -0.12*k);
+    offcut.rotation.x = -0.25*k;
+    mOff.opacity = 1 - k; offcut.visible = k < 0.999;
+  } else { offcut.position.set(0,0,0); offcut.rotation.x = 0; mOff.opacity = 1; }
+
+  // readouts
+  const prog = cutting ? (time - cutStart)/(cutEnd - cutStart) : (done ? 1 : 0);
+  $('bar').style.width = (100*prog) + '%';
+  $('pct').textContent = Math.round(100*prog) + '%';
+  $('stepLabel').textContent = s.label;
+  $('j1').textContent = J[0].toFixed(1); $('j2').textContent = J[1].toFixed(1); $('j3').textContent = J[2].toFixed(1);
+  $('tilt').textContent = deg(Math.acos(Math.min(1, pose.d.y))).toFixed(1);
+  $('wx').textContent = Math.round(pose.m.x * 1000);
+  if(code !== lastCode){
+    lastCode = code;
+    const prev = segs[si-1], next = segs[si+1];
+    const prevCode = s.kind === 'C' && u*NPTS >= 1 ? `MoveL pCut{${Math.floor(u*NPTS)}}, v5, z1, tWire;` : (prev ? (prev.kind==='C' ? `MoveL pCut{${NPTS}}, v5, z1, tWire;` : prev.code) : '! start of routine');
+    const nextCode = s.kind === 'C' && u*NPTS < NPTS-1 ? `MoveL pCut{${Math.floor(u*NPTS)+2}}, v5, z1, tWire;` : (next ? (next.kind==='C' ? 'MoveL pCut{1}, v5, z1, tWire;' : next.code) : '! loop');
+    $('rapid').innerHTML = `<span class="dim">${prevCode}</span>\n<span class="cur">${code}</span>\n<span class="dim">${nextCode}</span>`;
+  }
+}
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h,1); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){ speed = 0.5; $('speed').value = 0.5; $('speedVal').textContent = '0.5×'; }
+
+buildProgram('hypar');
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if(playing) time += dt * speed;
+  update();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,58 @@
+[
+  {
+    "folder": "partial-factors",
+    "title": "Partial Factors Explorer",
+    "category": "Structural reliability",
+    "description": "Step through how the reliability index β, the fixed partial factors of EN 1990:2023 and the unity check relate. Adjust the load and resistance distributions and see what a code check really guarantees.",
+    "context": "Lecture tool · CIEM5000 Safety & Reliability"
+  },
+  {
+    "folder": "design-point-geometry",
+    "title": "Design Point Geometry",
+    "category": "Structural reliability",
+    "description": "Why β is the shortest distance from the mean to the limit state. Normalised load effect and resistance in a plan view, next to a rotatable 3D probability surface.",
+    "context": "Lecture tool · CIEM5000 Safety & Reliability"
+  },
+  {
+    "folder": "sketch-to-3d",
+    "title": "Sketch to 3D models",
+    "category": "Parametric design",
+    "description": "Hand sketches of structures turned into 3D models. Colour by source to see which parts come from the sketch, which were assumed, and which questions the sketch still leaves open.",
+    "context": "Exploration · design reasoning with sketches"
+  },
+  {
+    "folder": "kozijn-preview",
+    "title": "Window Frame Preview",
+    "category": "Parametric design",
+    "description": "A parametric window frame with doors (in Dutch: kozijn) in 3D. Same parameters as the Grasshopper/Python script: change widths, bays, profiles and door opening angles.",
+    "context": "Parametric modelling · Rhino/Grasshopper companion"
+  },
+  {
+    "folder": "gofa-brick-stacking",
+    "title": "Cobot Brick Stacking",
+    "category": "Digital fabrication",
+    "description": "Coarse simulation of an ABB GoFa cobot laying mini bricks in different bonds, with RAPID-style instructions and approximate joint angles.",
+    "context": "Robot cell sketch · CIEM5308 Parametric Design & Digital Fabrication"
+  },
+  {
+    "folder": "gofa-clay-printing",
+    "title": "Cobot Clay Printing",
+    "category": "Digital fabrication",
+    "description": "An ABB GoFa cobot with a cartridge extruder prints small clay objects layer by layer in a continuous spiral: a desktop-scale stand-in for 3D concrete printing.",
+    "context": "Robot cell sketch · CIEM5308 Parametric Design & Digital Fabrication"
+  },
+  {
+    "folder": "gofa-hot-wire-cutting",
+    "title": "Cobot Hot-Wire Cutting",
+    "category": "Digital fabrication",
+    "description": "An ABB GoFa cobot cuts a ruled-surface mould face from an EPS block with a bow-type hot wire, the first step towards casting a doubly curved concrete element.",
+    "context": "Robot cell sketch · CIEM5308 Parametric Design & Digital Fabrication"
+  },
+  {
+    "folder": "kleuren-mengen",
+    "title": "Kleuren mengen (Mixing colours)",
+    "category": "Just for fun",
+    "description": "A small game for children (in Dutch): drag drops of cyan, magenta and yellow into a bowl, mix colours and find out how subtractive colour mixing works.",
+    "context": "Game · in Dutch"
+  }
+]

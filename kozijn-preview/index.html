@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kozijn Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky 3D viewport on top, grouped parameter sliders below (one column on phone, two on desktop) */
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --fg:#1c2127; --muted:#5f6873; --line:#d5dade;
+  --accent:#2f6f8f; --scene:#e4e8eb;
+  --f-display:"Archivo",system-ui,sans-serif; --f-body:"Archivo",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14181c; --panel:#1c2126; --fg:#e6e9ec; --muted:#97a1ab; --line:#2d343b;
+  --accent:#6fb3d4; --scene:#20262c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181c; --panel:#1c2126; --fg:#e6e9ec; --muted:#97a1ab; --line:#2d343b;
+  --accent:#6fb3d4; --scene:#20262c; color-scheme:dark}
+html{padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}
+body{margin:0;font-size:14px;background:var(--bg);color:var(--fg);font-family:var(--f-body)}
+[hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 32px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.35rem;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.85rem}
+.viewer{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-bottom:10px}
+#view{width:100%;height:min(48vh,460px);border-radius:10px;background:var(--scene);border:1px solid var(--line);display:block;touch-action:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:6px;font-family:var(--f-mono)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+fieldset{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px 12px;margin:0;min-width:0}
+legend{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 4px}
+.row{display:grid;grid-template-columns:5.5rem 1fr 4.6rem;align-items:center;gap:10px;padding:5px 0}
+.row label{font-family:var(--f-mono);font-size:.8rem}
+.row label small{display:block;color:var(--muted);font-family:var(--f-body);font-size:.7rem}
+input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
+input[type=number],input[type=text]{width:100%;box-sizing:border-box;font:500 .82rem var(--f-mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-variant-numeric:tabular-nums}
+.row.text{grid-template-columns:5.5rem 1fr}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+button{font:500 .8rem var(--f-body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.export{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#exmsg{font-size:.78rem;color:var(--muted)}
+#msg{font-family:var(--f-mono);font-size:.78rem;color:#b5542a;min-height:1em;margin-top:6px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kozijn preview</h1>
+    <span class="sub">Same logic and parameter names as window_frame.py · drag to orbit, pinch to zoom</span>
+  </header>
+  <div class="viewer">
+    <canvas id="view"></canvas>
+    <div class="legend"><span><i style="background:#f3f3ef"></i>Frame</span><span><i style="background:#3c4046"></i>Door leaves</span><span><i style="background:#9fcbe0"></i>Glass</span><span id="dims"></span></div>
+    <div id="msg"></div>
+    <div class="export" id="exportbar" hidden>
+      <button type="button" class="primary" id="exportBtn">Export to Rhino (.zip with OBJ)</button>
+      <span id="exmsg">Exports the shape as shown, in mm, with Frame, Door leaves and Glass as separate layers.</span>
+    </div>
+  </div>
+
+  <div class="grid" id="controls"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const P = {W:3600,H:2450,bays:"F,DD,F",ratios:"",t:70,m:0,d:114,stile:100,rail:100,bottom:400,ld:68,g:24,gap:3,a1:0,a2:0};
+const groups = [
+  ["Overall", [["W","width",1000,7000,10],["H","height",1500,3500,10],["bays","F, D or DD","text"],["ratios","blank = equal","text"]]],
+  ["Frame", [["t","face width",40,150,1],["m","mullion, 0 = t",0,200,1],["d","depth",60,200,1]]],
+  ["Door leaves", [["stile","vertical band",50,250,1],["rail","top band",50,300,1],["bottom","band below glass",0,900,5],["ld","leaf depth",40,120,1],["gap","clearance",0,15,0.5],["g","glass",4,50,1]]],
+  ["Opening", [["a1","left leaf / single (°)",-180,180,1],["a2","right leaf (°)",-180,180,1]]],
+];
+const ctl = document.getElementById("controls");
+groups.forEach(([name, items]) => {
+  const fs = document.createElement("fieldset");
+  fs.innerHTML = `<legend>${name}</legend>`;
+  items.forEach(([k, hint, a, b, s]) => {
+    const r = document.createElement("div");
+    if (a === "text") {
+      r.className = "row text";
+      r.innerHTML = `<label for="in_${k}">${k}<small>${hint}</small></label><input type="text" id="in_${k}" value="${P[k]}" placeholder="${k==='ratios'?'1,1,1':''}">`;
+      r.querySelector("input").addEventListener("input", e => { P[k] = e.target.value; build(); });
+    } else {
+      r.className = "row";
+      r.innerHTML = `<label for="sl_${k}">${k}<small>${hint}</small></label><input type="range" id="sl_${k}" min="${a}" max="${b}" step="${s}" value="${P[k]}"><input type="number" id="in_${k}" step="${s}" value="${P[k]}">`;
+      const [sl, num] = r.querySelectorAll("input");
+      sl.addEventListener("input", () => { num.value = sl.value; P[k] = +sl.value; build(); });
+      num.addEventListener("input", () => { if (num.value === "") return; sl.value = num.value; P[k] = +num.value; build(); });
+    }
+    fs.appendChild(r);
+  });
+  if (name === "Opening") {
+    const bt = document.createElement("div"); bt.className = "btns";
+    [["Close both",0,0],["Both out 90°",90,90],["Both in 90°",-90,-90]].forEach(([lab,x,y]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = lab;
+      b.onclick = () => { setVal("a1",x); setVal("a2",y); build(); };
+      bt.appendChild(b);
+    });
+    fs.appendChild(bt);
+  }
+  ctl.appendChild(fs);
+});
+function setVal(k,v){P[k]=v;document.getElementById("sl_"+k).value=v;document.getElementById("in_"+k).value=v;}
+
+/* ---- layout(): straight port of window_frame.py ---- */
+function parseList(s, num){ return String(s||"").replace(/;/g,",").split(",").map(x=>x.trim()).filter(x=>x!=="").map(x=>num?parseFloat(x):x); }
+function layout(p){
+  const warn=[], parts=[];
+  const {W,H,t,d,stile,rail,ld,g,gap}=p, m=p.m||p.t, bottom=p.bottom||p.rail;
+  const bays=parseList(p.bays); let ratios=parseList(p.ratios,true);
+  const n=bays.length; if(!n) throw "No bays given.";
+  if(!ratios.length||ratios.length!==n||ratios.some(isNaN)){ if(ratios.length) warn.push("Number of ratios ≠ number of bays; using equal widths."); ratios=bays.map(()=>1); }
+  parts.push(["frame",0,t,0,H,-d,0,null],["frame",W-t,W,0,H,-d,0,null],["frame",t,W-t,H-t,H,-d,0,null],["frame",t,W-t,0,t,-d,0,null]);
+  const inner=W-2*t-(n-1)*m; if(inner<=0) throw "Frame/mullion widths leave no room for the bays.";
+  const tot=ratios.reduce((a,b)=>a+b,0), widths=ratios.map(r=>inner*r/tot);
+  const zc=-d/2, y0=t, y1=H-t; let x=t;
+  bays.forEach((typ0,i)=>{
+    const w=widths[i], x0=x, x1=x+w, typ=typ0.toUpperCase();
+    if(typ==="F") parts.push(["glass",x0,x1,y0,y1,zc-g/2,zc+g/2,null]);
+    else if(typ==="D"||typ==="DD"){
+      const nl=typ==="DD"?2:1, lw=(w-(nl+1)*gap)/nl, lh=(y1-y0)-2*gap;
+      if(lw<=2*stile) warn.push(`Bay ${i+1}: leaf too narrow for the stiles.`);
+      if(lh<=rail+bottom) warn.push(`Bay ${i+1}: leaf too low for rail + bottom band.`);
+      const lz0=zc-ld/2, lz1=zc+ld/2;
+      for(let k=0;k<nl;k++){
+        const lx0=x0+gap+k*(lw+gap), lx1=lx0+lw, ly0=y0+gap, ly1=ly0+lh;
+        const ang=Math.max(-180,Math.min(180,k===0?p.a1:p.a2));
+        let rot=null;
+        if(Math.abs(ang)>1e-9){ const zh=ang>0?lz1:lz0; rot=k===0?[lx0,zh,-ang*Math.PI/180]:[lx1,zh,ang*Math.PI/180]; }
+        parts.push(["leaf",lx0,lx0+stile,ly0,ly1,lz0,lz1,rot],["leaf",lx1-stile,lx1,ly0,ly1,lz0,lz1,rot],
+                   ["leaf",lx0+stile,lx1-stile,ly1-rail,ly1,lz0,lz1,rot],["leaf",lx0+stile,lx1-stile,ly0,ly0+bottom,lz0,lz1,rot],
+                   ["glass",lx0+stile,lx1-stile,ly0+bottom,ly1-rail,zc-g/2,zc+g/2,rot]);
+      }
+    } else throw `Unknown bay type '${typ0}' (use F, D or DD).`;
+    x=x1; if(i<n-1){ parts.push(["frame",x,x+m,t,H-t,-d,0,null]); x+=m; }
+  });
+  return [parts.filter(q=>q[2]-q[1]>1e-6&&q[4]-q[3]>1e-6&&q[6]-q[5]>1e-6), warn];
+}
+
+/* ---- three.js scene ---- */
+const canvas=document.getElementById("view");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.05,100);
+cam.position.set(2.2,1.6,5.2);
+const orbit=new THREE.OrbitControls(cam,canvas); orbit.enableDamping=true; orbit.target.set(0,1.2,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f94,0.75));
+const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(3,5,6); scene.add(sun);
+const grid=new THREE.GridHelper(8,16,0x9aa3ab,0xc2c8cd); grid.material.transparent=true; grid.material.opacity=.45; scene.add(grid);
+const mats={
+  frame:new THREE.MeshStandardMaterial({color:0xf3f3ef,roughness:.6}),
+  leaf:new THREE.MeshStandardMaterial({color:0x3c4046,roughness:.55}),
+  glass:new THREE.MeshStandardMaterial({color:0x9fcbe0,roughness:.1,metalness:.1,transparent:true,opacity:.38,depthWrite:false}),
+};
+const edgeMat=new THREE.LineBasicMaterial({color:0x2a2f35,transparent:true,opacity:.35});
+let model=new THREE.Group(); scene.add(model);
+const S=0.001; // mm -> m
+
+function build(){
+  const msg=document.getElementById("msg");
+  let parts,warn;
+  try{ [parts,warn]=layout(P); }catch(e){ msg.textContent="Error: "+e; return; }
+  msg.textContent=warn.join("  ");
+  scene.remove(model); model.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+  model=new THREE.Group();
+  const ox=-P.W/2;
+  for(const [cat,x0,x1,y0,y1,z0,z1,rot] of parts){
+    const geo=new THREE.BoxGeometry((x1-x0)*S,(y1-y0)*S,(z1-z0)*S);
+    const mesh=new THREE.Mesh(geo,mats[cat]); mesh.renderOrder=cat==="glass"?1:0;
+    if(cat!=="glass") mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),edgeMat));
+    const cx=(x0+x1)/2, cy=(y0+y1)/2, cz=(z0+z1)/2;
+    if(rot){
+      const [xh,zh,th]=rot, piv=new THREE.Group();
+      piv.position.set((xh+ox)*S,0,zh*S); piv.rotation.y=th;
+      mesh.position.set((cx-xh)*S,cy*S,(cz-zh)*S); piv.add(mesh); model.add(piv);
+    } else { mesh.position.set((cx+ox)*S,cy*S,cz*S); model.add(mesh); }
+  }
+  scene.add(model);
+  document.getElementById("dims").textContent=`${P.W} × ${P.H} mm · ${parseList(P.bays).length} bays`;
+}
+function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);
+build(); resize();
+
+/* ---- Export: OBJ + MTL in a zip (Rhino: X width, Y depth, Z up, mm) ---- */
+const FACES=[[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]];
+const GROUPS={frame:"Frame",leaf:"Door_leaves",glass:"Glass"};
+function makeObj(){
+  const [parts]=layout(P);
+  const out={frame:[],leaf:[],glass:[]};
+  let v=["# Kozijn export, units: millimetres","mtllib kozijn.mtl"], f=[], n=0, idx=0;
+  const byCat={frame:[],leaf:[],glass:[]};
+  parts.forEach(q=>byCat[q[0]].push(q));
+  const lines=[...v];
+  for(const cat of ["frame","leaf","glass"]){
+    lines.push(`g ${GROUPS[cat]}`,`usemtl ${GROUPS[cat]}`);
+    for(const [c,x0,x1,y0,y1,z0,z1,rot] of byCat[cat]){
+      idx++; lines.push(`o ${GROUPS[cat]}_${idx}`);
+      for(let k=0;k<8;k++){
+        let x=k&1?x1:x0, y=k&2?y1:y0, z=k&4?z1:z0;
+        if(rot){ const [xh,zh,th]=rot, dx=x-xh, dz=z-zh;
+          x=xh+dx*Math.cos(th)+dz*Math.sin(th); z=zh-dx*Math.sin(th)+dz*Math.cos(th); }
+        lines.push(`v ${x.toFixed(3)} ${(-z).toFixed(3)} ${y.toFixed(3)}`);
+      }
+      for(const fc of FACES) lines.push("f "+fc.map(i=>n+i+1).join(" "));
+      n+=8;
+    }
+  }
+  return lines.join("\n")+"\n";
+}
+const MTL=["newmtl Frame","Kd 0.953 0.953 0.937","","newmtl Door_leaves","Kd 0.235 0.251 0.275","","newmtl Glass","Kd 0.624 0.796 0.878","d 0.4",""].join("\n");
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zip(files){ // stored (no compression)
+  const enc=new TextEncoder(), chunks=[], central=[]; let off=0;
+  for(const [name,text] of files){
+    const nb=enc.encode(name), data=enc.encode(text), crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);
+    h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    chunks.push(new Uint8Array(h.buffer),nb,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);
+    c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nb);
+    off+=30+nb.length+data.length;
+  }
+  const cs=central.reduce((a,b)=>a+b.length,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);
+  e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...chunks,...central,new Uint8Array(e.buffer)]);
+}
+(async()=>{
+  const dl=await (window.claude?.use?.("downloads")??Promise.resolve(null)).catch(()=>null);
+  if(!dl) return;
+  document.getElementById("exportbar").hidden=false;
+  const em=document.getElementById("exmsg");
+  document.getElementById("exportBtn").addEventListener("click",async()=>{
+    let obj; try{ obj=makeObj(); }catch(e){ em.textContent="Fix the error above first."; return; }
+    const name=`kozijn_${P.W}x${P.H}.zip`;
+    try{ await dl.save({filename:name,data:zip([["kozijn.obj",obj],["kozijn.mtl",MTL]])}); em.textContent=`Saved ${name}.`; }
+    catch(err){ em.textContent= err?.code==="declined" ? "Export cancelled." : "Export is not available here."; }
+  });
+})();
+(function loop(){ orbit.update(); renderer.render(scene,cam); requestAnimationFrame(loop); })();
+</script>
+</body></html>

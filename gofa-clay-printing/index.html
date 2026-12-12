@@ -1,0 +1,387 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GoFa Clay Printing</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: lab cell viewport on the left, teach-pendant style control panel on the right (stacks below on phones) */
+:root {
+  --bg: #eef0f1;
+  --panel: #ffffff;
+  --fg: #1d2328;
+  --muted: #5f6a73;
+  --line: #d5dade;
+  --accent: #1f5fbf;
+  --on: #a5582f;
+  --stage: #e4e7e9;
+  --code-bg: #f3f5f6;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15191c; --panel: #1d2226; --fg: #e6eaed; --muted: #95a1aa; --line: #2e353b;
+  --accent: #6ea2f0; --on: #e09a6e; --stage: #23292e; --code-bg: #161a1d; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #15191c; --panel: #1d2226; --fg: #e6eaed; --muted: #95a1aa; --line: #2e353b;
+  --accent: #6ea2f0; --on: #e09a6e; --stage: #23292e; --code-bg: #161a1d; color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; }
+.app { display: grid; grid-template-columns: minmax(0,1fr) 330px; height: 100%; }
+.stage { position: relative; min-width: 0; background: var(--stage); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font: 12px var(--f-mono); color: var(--muted); pointer-events: none; }
+.panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
+  padding-block: 20px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 26px/1.1 var(--f-display); margin: 4px 0 6px; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+label { font: 500 13px var(--f-body); }
+select, button, input[type=range] { font: inherit; }
+select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button { flex: 1; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; font-weight: 500; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--accent); }
+.count { font: 500 13px var(--f-mono); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; color: var(--muted); }
+.rapid { font: 12.5px/1.6 var(--f-mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: pre; min-height: 3.2em; }
+.rapid .cur { color: var(--accent); }
+.rapid .dim { color: var(--muted); }
+.joints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.joints div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+.joints b { display: block; font: 500 11px var(--f-mono); color: var(--muted); }
+.joints span { font: 500 15px var(--f-mono); font-variant-numeric: tabular-nums; }
+.joints .on { color: var(--on); }
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin: 0; }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage { height: 62vh; min-height: 320px; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage"><div class="hint">drag to orbit · scroll to zoom</div></div>
+  <aside class="panel">
+    <div>
+      <div class="eyebrow">CIEM5308 · robot cell sketch</div>
+      <h1>ABB CRB 15000 GoFa printing with clay</h1>
+      <p class="sub">The cobot carries a cartridge extruder and lays a continuous clay bead in a rising spiral, a desktop-scale stand-in for 3D concrete printing.</p>
+    </div>
+
+    <div class="group">
+      <label for="pattern">Object</label>
+      <select id="pattern">
+        <option value="twist">Twisted column</option>
+        <option value="wall">Double-skin wave wall</option>
+        <option value="vase">Ribbed vessel</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <button id="play" class="primary">Pause</button>
+        <button id="restart">Restart</button>
+      </div>
+      <label for="speed">Speed <span id="speedVal" style="font-family:var(--f-mono)">1.0×</span></label>
+      <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1">
+    </div>
+
+    <div class="group">
+      <div class="count"><span id="layerLabel">Layer 0 / 0</span><span id="stepLabel">Approach</span></div>
+      <div class="progress"><i id="bar"></i></div>
+    </div>
+
+    <div class="group">
+      <div class="eyebrow">Current instruction (RAPID-style)</div>
+      <div class="rapid" id="rapid"></div>
+    </div>
+
+    <div class="group">
+      <div class="eyebrow">Robot and tool state (approx.)</div>
+      <div class="joints">
+        <div><b>J1 °</b><span id="j1">0.0</span></div>
+        <div><b>J2 °</b><span id="j2">0.0</span></div>
+        <div><b>J3 °</b><span id="j3">0.0</span></div>
+        <div><b>Nozzle z mm</b><span id="nz">0</span></div>
+        <div><b>Clay left</b><span id="clay">100%</span></div>
+        <div><b>Extruder</b><span id="ext">off</span></div>
+      </div>
+    </div>
+
+    <p class="note" id="note">Bead about 9 × 4 mm, layer height 4 mm. Kinematics are simplified to a planar arm with a vertical nozzle.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
+camera.position.set(1.05, 0.75, 1.15);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.2, 0.2);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 0.3; controls.maxDistance = 4;
+
+function applyTheme(){
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim() || '#e4e7e9';
+  scene.background = new THREE.Color(c);
+}
+applyTheme();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch(e){}
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.position.set(0.8, 1.6, 0.9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, near: 0.1, far: 4 });
+scene.add(sun);
+
+// ---- materials
+const M = (color, o={}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o));
+const mWhite = M(0xf3f4f4), mGrey = M(0xb9bec2), mDark = M(0x3a3f44, { roughness: 0.7 });
+const mAlu = M(0xc9ced2, { metalness: 0.45, roughness: 0.4 }), mSlot = M(0x8e959b, { metalness: 0.4 });
+const mBlue = M(0x2c5fae), mWood = M(0xc8a77c, { roughness: 0.85 });
+const mClay = M(0xa8714f, { roughness: 0.92 });
+const mTube = M(0xdfe6ea, { transparent: true, opacity: 0.35, roughness: 0.2, depthWrite: false });
+
+function box(w,h,d,mat){ const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.castShadow = m.receiveShadow = true; return m; }
+function cyl(r,len,mat,axis,r2){ const g = new THREE.CylinderGeometry(r2 === undefined ? r : r2, r, len, 32);
+  if(axis==='x') g.rotateZ(Math.PI/2); if(axis==='z') g.rotateX(Math.PI/2);
+  const m = new THREE.Mesh(g,mat); m.castShadow = m.receiveShadow = true; return m; }
+
+// ---- aluminium profile table + print board
+const table = box(1.5, 0.04, 0.95, mAlu); table.position.set(0.05, -0.02, 0.12); scene.add(table);
+for(let i=0;i<22;i++){ const s = box(1.5, 0.002, 0.006, mSlot); s.position.set(0.05, 0.0005, -0.33 + i*0.043); s.receiveShadow = true; scene.add(s); }
+const cabinet = box(1.5, 0.5, 0.95, mBlue); cabinet.position.set(0.05, -0.29, 0.12); scene.add(cabinet);
+const BED = 0.012, CZ = 0.42;
+const board = box(0.32, BED, 0.26, mWood); board.position.set(0, BED/2, CZ); scene.add(board);
+
+// ---- robot (metres)
+const H = 0.265, L1 = 0.444, L2 = 0.470, WRIST = 0.10, TOOL = 0.20;
+const plate = box(0.22, 0.012, 0.22, mAlu); plate.position.y = 0.006; scene.add(plate);
+const base = cyl(0.075, 0.10, mGrey); base.position.y = 0.062; scene.add(base);
+const yawG = new THREE.Group(); scene.add(yawG);
+const column = cyl(0.065, H - 0.11, mGrey); column.position.y = 0.11 + (H-0.11)/2; yawG.add(column);
+const shDrum = cyl(0.07, 0.15, mGrey, 'z'); shDrum.position.y = H; yawG.add(shDrum);
+const shoulder = new THREE.Group(); shoulder.position.y = H; yawG.add(shoulder);
+const upper = cyl(0.048, L1, mGrey, 'x'); upper.position.x = L1/2; shoulder.add(upper);
+const elDrum = cyl(0.058, 0.13, mGrey, 'z'); elDrum.position.x = L1; shoulder.add(elDrum);
+const elbow = new THREE.Group(); elbow.position.x = L1; shoulder.add(elbow);
+const fore = cyl(0.04, L2, mWhite, 'x'); fore.position.x = L2/2; elbow.add(fore);
+const wrDrum = cyl(0.045, 0.11, mWhite, 'z'); wrDrum.position.x = L2; elbow.add(wrDrum);
+const wrist = new THREE.Group(); wrist.position.x = L2; elbow.add(wrist);
+const wrLink = cyl(0.036, WRIST, mWhite, 'x'); wrLink.position.x = WRIST/2; wrist.add(wrLink);
+const flange = cyl(0.032, 0.012, mGrey, 'x'); flange.position.x = WRIST; wrist.add(flange);
+
+// ---- extruder tool (world object, nozzle tip at local origin, pointing down)
+const tool = new THREE.Group(); scene.add(tool);
+const adapter = cyl(0.03, 0.02, mDark); adapter.position.y = TOOL - 0.01; tool.add(adapter);
+const motor = box(0.05, 0.06, 0.05, mDark); motor.position.set(0, TOOL - 0.05, 0); tool.add(motor);
+const motorCap = cyl(0.018, 0.04, mGrey, 'x'); motorCap.position.set(0.045, TOOL - 0.05, 0); tool.add(motorCap);
+const tube = cyl(0.026, 0.11, mTube); tube.position.y = 0.025 + 0.055 + 0.0; tool.add(tube);
+const clayCore = cyl(0.023, 1, mClay); tool.add(clayCore);
+const collar = cyl(0.03, 0.01, mGrey); collar.position.y = 0.025; tool.add(collar);
+const nozzle = cyl(0.004, 0.025, mGrey, undefined, 0.016); nozzle.position.y = 0.0125; tool.add(nozzle);
+function setClayLevel(f){ const len = 0.004 + 0.104*f; clayCore.scale.y = len; clayCore.position.y = 0.028 + len/2; }
+
+// ---- objects as rising spiral toolpaths
+const LH = 0.004, RW = 0.0045, RH = 0.0021;
+const SHAPES = {
+  twist: { layers: 30, per: 72, loop: (s, h) => { const th = s*2*Math.PI;
+      const r = 0.042*(1 + 0.12*Math.cos(6*(th - h*Math.PI/2.2)))*(1 - 0.18*h + 0.25*h*h);
+      return [r*Math.cos(th), r*Math.sin(th)]; } },
+  vase:  { layers: 32, per: 96, loop: (s, h) => { const th = s*2*Math.PI;
+      const r = (0.034 + 0.03*Math.sin(Math.PI*h*0.9))*(1 + 0.06*Math.sin(14*th));
+      return [r*Math.cos(th), r*Math.sin(th)]; } },
+  wall:  { layers: 22, per: 110, loop: (s, h) => { // closed loop around a wavy centreline
+      const L = 0.10, w = 0.011, f = x => 0.022*Math.sin(x/L*Math.PI*1.5 + h*Math.PI);
+      const fp = x => 0.022*Math.PI*1.5/L*Math.cos(x/L*Math.PI*1.5 + h*Math.PI);
+      const side = (x, sgn) => { const n = V(-fp(x), 0, 1).normalize(); return [x + sgn*n.x*w, f(x) + sgn*n.z*w]; };
+      if(s < 0.45) return side(-L + 2*L*s/0.45, 1);
+      if(s < 0.5){ const a = (s-0.45)/0.05*Math.PI; const n = V(-fp(L),0,1).normalize(); const t = V(1,0,fp(L)).normalize();
+        return [L + Math.cos(a - Math.PI/2)*0 + (n.x*Math.cos(a) + t.x*Math.sin(a))*w, f(L) + (n.z*Math.cos(a) + t.z*Math.sin(a))*w]; }
+      if(s < 0.95) return side(L - 2*L*(s-0.5)/0.45, -1);
+      const a = (s-0.95)/0.05*Math.PI; const n = V(-fp(-L),0,1).normalize(); const t = V(-1,0,-fp(-L)).normalize();
+      return [-L + (-n.x*Math.cos(a) + t.x*Math.sin(a))*w, f(-L) + (-n.z*Math.cos(a) + t.z*Math.sin(a))*w]; } }
+};
+
+let shape, pts = [], bead = null, pathLen = 0;
+function buildPath(kind){
+  shape = SHAPES[kind]; pts = []; pathLen = 0;
+  const N = shape.layers * shape.per;
+  for(let i=0;i<=N;i++){
+    const s = (i % shape.per) / shape.per, h = i / N;
+    const [x, z] = shape.loop(s, h);
+    const p = V(x, BED + RH + LH*(i/shape.per), CZ + z);
+    if(i) pathLen += p.distanceTo(pts[i-1]);
+    pts.push(p);
+  }
+  // tube geometry with a flattened elliptic section, revealed with drawRange
+  if(bead){ scene.remove(bead); bead.geometry.dispose(); }
+  const K = 8, pos = new Float32Array(pts.length*K*3), idx = [];
+  for(let i=0;i<pts.length;i++){
+    const a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
+    const t = V(b.x-a.x, 0, b.z-a.z).normalize(), n = V(-t.z, 0, t.x);
+    for(let k=0;k<K;k++){
+      const ang = k/K*2*Math.PI, c = Math.cos(ang), s = Math.sin(ang);
+      const p = pts[i], o = (i*K + k)*3;
+      pos[o] = p.x + n.x*c*RW; pos[o+1] = p.y + s*RH; pos[o+2] = p.z + n.z*c*RW;
+    }
+    if(i < pts.length-1) for(let k=0;k<K;k++){
+      const A = i*K+k, B = i*K+(k+1)%K, C = (i+1)*K+(k+1)%K, D = (i+1)*K+k;
+      idx.push(A,C,B, A,D,C);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals(); g.setDrawRange(0, 0);
+  bead = new THREE.Mesh(g, mClay); bead.castShadow = bead.receiveShadow = true; scene.add(bead);
+}
+
+// ---- program
+const HOME = V(0.25, 0.30, 0.18);
+const PRINT_T = 30;
+let segs = [], total = 0, printStart = 0;
+function buildProgram(kind){
+  buildPath(kind);
+  segs = []; total = 0;
+  const add = s => { s.t0 = total; segs.push(s); total += s.dur; };
+  const p0 = pts[0].clone().setY(pts[0].y + RH), app0 = p0.clone().setY(p0.y + 0.04);
+  const pe = pts[pts.length-1].clone().setY(pts[pts.length-1].y + RH), appE = pe.clone().setY(pe.y + 0.05);
+  add({ kind: 'J', from: HOME, to: app0, dur: 1.4, label: 'Approach', code: 'MoveJ pStartApp, v500, z20, tNozzle;' });
+  add({ kind: 'L', from: app0, to: p0, dur: 0.6, label: 'Approach', code: 'MoveL pPath{1}, v50, fine, tNozzle;' });
+  add({ kind: 'E', at: p0, dur: 0.6, on: true, label: 'Start flow', code: 'SetDO doExtrude, 1;  WaitTime 0.5;' });
+  add({ kind: 'P', dur: PRINT_T, label: 'Printing', code: '' });
+  printStart = segs[3].t0;
+  add({ kind: 'E', at: pe, dur: 0.4, on: false, label: 'Stop flow', code: 'SetDO doExtrude, 0;' });
+  add({ kind: 'L', from: pe, to: appE, dur: 0.6, label: 'Retract', code: 'MoveL pEndApp, v50, z10, tNozzle;' });
+  add({ kind: 'J', from: appE, to: HOME, dur: 1.4, label: 'Return home', code: 'MoveAbsJ jHome, v500, fine, tNozzle;' });
+  add({ kind: 'W', at: HOME, dur: 2.5, label: 'Done', code: '! end of routine' });
+  const realS = pathLen / 0.025;
+  document.getElementById('note').textContent =
+    `Path length ${(pathLen).toFixed(1)} m in ${shape.layers} layers of 4 mm, bead about 9 × 4 mm. At a realistic 25 mm/s this print takes about ${Math.round(realS/60)} minutes, so the animation runs roughly ${Math.round(realS/PRINT_T)}× faster at 1× speed. Kinematics are simplified to a planar arm with a vertical nozzle.`;
+}
+
+const ease = u => u*u*(3-2*u);
+function lerpJ(a, b, u){ // joint-like move in cylindrical coordinates
+  const e = ease(u);
+  const pa = Math.atan2(a.z, a.x), pb = Math.atan2(b.z, b.x);
+  const ra = Math.hypot(a.x, a.z), rb = Math.hypot(b.x, b.z);
+  let dp = pb - pa; dp = Math.atan2(Math.sin(dp), Math.cos(dp));
+  const phi = pa + dp*e, r = ra + (rb-ra)*e;
+  return V(r*Math.cos(phi), a.y + (b.y-a.y)*e + Math.sin(Math.PI*e)*0.03, r*Math.sin(phi));
+}
+
+const deg = r => r * 180 / Math.PI;
+function solve(p){
+  const w = V(p.x, p.y + TOOL + WRIST, p.z);
+  const yaw = Math.atan2(-w.z, w.x);
+  const r = Math.hypot(w.x, w.z), h = w.y - H;
+  const d = Math.min(Math.hypot(r, h), L1 + L2 - 1e-4);
+  const c2 = (d*d - L1*L1 - L2*L2) / (2*L1*L2);
+  const q2 = Math.acos(Math.max(-1, Math.min(1, c2)));
+  const q1 = Math.atan2(h, r) + Math.atan2(L2*Math.sin(q2), L1 + L2*Math.cos(q2));
+  yawG.rotation.y = yaw; shoulder.rotation.z = q1; elbow.rotation.z = -q2;
+  wrist.rotation.z = -(q1 - q2) - Math.PI/2;
+  tool.position.copy(p); tool.rotation.y = yaw;
+  return [deg(yaw), 90 - deg(q1), deg(q2) - 90];
+}
+
+// ---- UI
+const $ = id => document.getElementById(id);
+let playing = true, speed = 1, time = 0, lastCode = '';
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('restart').onclick = () => { time = 0; };
+$('speed').oninput = e => { speed = +e.target.value; $('speedVal').textContent = speed.toFixed(2).replace(/0$/,'') + '×'; };
+$('pattern').onchange = e => { buildProgram(e.target.value); time = 0; };
+
+function update(){
+  if(time >= total) time = 0;
+  let si = 0; while(si < segs.length-1 && segs[si+1].t0 <= time) si++;
+  const s = segs[si], u = Math.min(1, (time - s.t0) / s.dur);
+  const N = pts.length - 1;
+  let p, flow = false, code = s.code, done = 0;
+
+  if(s.kind === 'J') p = lerpJ(s.from, s.to, u);
+  else if(s.kind === 'L'){ const e = ease(u); p = s.from.clone().lerp(s.to, e); }
+  else if(s.kind === 'P'){
+    const f = u*N, i = Math.min(N-1, Math.floor(f));
+    p = pts[i].clone().lerp(pts[i+1], f - i); p.y += RH;
+    done = f; flow = true;
+    const k = Math.min(N, Math.floor(f/4)*4 + 1);
+    code = `MoveL pPath{${k}}, v25, z1, tNozzle;`;
+  }
+  else p = s.at.clone();
+  if(s.kind === 'E') flow = s.on ? u > 0.5 : u < 0.5;
+  if(time >= printStart + PRINT_T) done = N;
+
+  const J = solve(p);
+  bead.geometry.setDrawRange(0, Math.floor(done) * 48);
+  setClayLevel(1 - 0.9*done/N);
+
+  const layer = Math.min(shape.layers, Math.floor(done / shape.per) + (done > 0 ? 1 : 0));
+  $('layerLabel').textContent = `Layer ${layer} / ${shape.layers}`;
+  $('stepLabel').textContent = s.label;
+  $('bar').style.width = (100*done/N) + '%';
+  $('j1').textContent = J[0].toFixed(1); $('j2').textContent = J[1].toFixed(1); $('j3').textContent = J[2].toFixed(1);
+  $('nz').textContent = Math.round((p.y - BED)*1000);
+  $('clay').textContent = Math.round(100*(1 - 0.9*done/N)) + '%';
+  const ex = $('ext'); ex.textContent = flow ? 'on' : 'off'; ex.className = flow ? 'on' : '';
+
+  if(code !== lastCode){
+    lastCode = code;
+    const prev = segs[si-1], next = segs[si+1];
+    const pc = c => c.kind === 'P' ? `MoveL pPath{${N+1}}, v25, z1, tNozzle;` : c.code;
+    let prevCode = prev ? pc(prev) : '! start of routine', nextCode = next ? (next.kind === 'P' ? 'MoveL pPath{2}, v25, z1, tNozzle;' : next.code) : '! loop';
+    if(s.kind === 'P'){
+      const k = Math.min(N, Math.floor(done/4)*4 + 1);
+      if(k > 1) prevCode = `MoveL pPath{${k-4}}, v25, z1, tNozzle;`;
+      if(k + 4 <= N) nextCode = `MoveL pPath{${k+4}}, v25, z1, tNozzle;`;
+    }
+    $('rapid').innerHTML = `<span class="dim">${prevCode}</span>\n<span class="cur">${code}</span>\n<span class="dim">${nextCode}</span>`;
+  }
+}
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h,1); camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){ speed = 0.5; $('speed').value = 0.5; $('speedVal').textContent = '0.5×'; }
+
+buildProgram('twist');
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if(playing) time += dt * speed;
+  update();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+
+</body></html>

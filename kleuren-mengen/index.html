@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kleuren mengen</title>
+<meta name="claude:search" content="Een kleurenmengspel voor de telefoon met de drie subtractieve primaire kleuren cyaan, magenta en geel. Sleep of tik druppels verf uit drie potjes in een mengkom en zie ze mengen. In de uitdaging maak je doelkleuren na en ontdek je welke alle drie de primaire kleuren nodig hebben, zoals bruin, olijfgroen en donkergroen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful classroom experiment, calm and clear
+   IDEA: a painter's mixing bowl with three paint pots
+   PICTURE: the big bowl that takes on the mixed colour
+   COLOUR and TYPE: white paper ground, pure C/M/Y inks as the only accents; Nunito
+   LAYOUT: one column, bowl centre, pots at thumb height below */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#15171a);--ink:light-dark(#1b1d21,#eceae4);--soft:light-dark(#62656c,#a3a6ad);--line:light-dark(#e3e2dc,#2c2f35);--card:light-dark(#ffffff,#1d2024);--C:#00ffff;--M:#ff00ff;--Y:#ffff00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:520px;margin:0 auto;padding:10px 12px 20px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:2px 0 0;color:var(--soft);font-size:14px;line-height:1.35}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;border-radius:999px;min-height:34px;font-size:15px;font-weight:700;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Kleuren mengen</h1>
+    <p class="sub">Sleep (of tik) druppels cyaan, magenta en geel in de kom.</p>
+  </header>
+  <div class="tabs" role="tablist">
+    <button id="tFree" role="tab" aria-selected="true">Vrij mengen</button>
+    <button id="tChal" role="tab" aria-selected="false">Uitdaging</button>
+  </div>
+
+<style>
+.target{display:none;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.target.on{display:grid}
+.sw{width:42px;height:42px;border-radius:50%;border:1px solid #0002;box-shadow:inset 0 -6px 10px #0002}
+.tname{font-weight:800;font-size:16px;line-height:1.2}
+.tsmall{font-size:13px;color:var(--soft)}
+.pct{font-weight:800;font-size:18px;text-align:right;white-space:nowrap}
+.msg{grid-column:1/-1;display:none;border-radius:10px;padding:7px 10px;font-size:14px;background:light-dark(#eef8ef,#1f2b22)}
+.msg.on{display:block}
+.msg b{font-weight:800}
+.tbtns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.tbtns button{flex:1;min-height:36px;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+</style>
+  <section class="target" id="target" aria-live="polite">
+    <div class="sw" id="tSw"></div>
+    <div><div class="tsmall">Maak deze kleur</div><div class="tname" id="tName">—</div></div>
+    <div class="pct" id="tPct">0%</div>
+    <div class="msg" id="tMsg"></div>
+    <div class="tbtns"><button id="hint">Toon een recept</button><button id="next">Volgende kleur</button></div>
+  </section>
+
+<style>
+.stage{display:grid;place-items:center;padding:0}
+.bowl{position:relative;width:min(58vw,34vh,230px);aspect-ratio:1;border-radius:50%;background:#fff;border:7px solid light-dark(#e9e7df,#2c2f35);box-shadow:0 14px 30px -12px #0005,inset 0 10px 24px #0003;transition:background-color .6s ease;overflow:hidden;display:grid;place-items:center}
+.bowl.hot{border-color:light-dark(#c9c6bb,#4a4e57)}
+.bowl::after{content:"";position:absolute;inset:8% 14% auto auto;width:28%;height:16%;border-radius:50%;background:#fff6;filter:blur(6px);transform:rotate(-30deg);pointer-events:none}
+.empty{color:#8a8c90;font-weight:700;font-size:13px;text-align:center;padding:0 20%;pointer-events:none}
+.dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;animation:splash .9s ease-out forwards;pointer-events:none}
+@keyframes splash{0%{transform:scale(.4);opacity:1}35%{transform:scale(1.15);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.recipe{text-align:center;font-weight:700;min-height:22px;font-size:14px;line-height:1.35}
+.recipe .n{display:inline-flex;align-items:center;gap:5px;margin:0 4px;white-space:nowrap}
+.recipe i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #0003}
+.three{display:block;font-size:13px;color:var(--soft);font-weight:500}
+</style>
+  <div class="stage"><div class="bowl" id="bowl"><div class="empty" id="empty">Sleep hier verf in</div></div></div>
+  <div class="recipe" id="recipe" aria-live="polite"></div>
+
+<style>
+.pots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pot{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px}
+.pot .blob{width:50px;height:50px;border-radius:50%;box-shadow:0 6px 12px -4px #0005,inset 0 -8px 12px #0002,inset 0 6px 8px #fff8;border:1px solid #0002}
+.pot span{font-weight:700;font-size:13px}
+.pot[disabled]{opacity:.4}
+.ghost{position:fixed;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;pointer-events:none;z-index:9;box-shadow:0 10px 20px -6px #0006,inset 0 6px 8px #fff8;border:1px solid #0002;left:0;top:0}
+.ghost.fly{transition:transform .32s ease-in,opacity .32s}
+.ctl{display:flex;gap:8px}
+.ctl button{flex:1;min-height:38px;font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
+</style>
+  <div class="pots" id="pots">
+    <button class="pot" data-c="c" aria-label="Druppel cyaan toevoegen"><div class="blob" style="background:var(--C)"></div><span>Cyaan</span></button>
+    <button class="pot" data-c="m" aria-label="Druppel magenta toevoegen"><div class="blob" style="background:var(--M)"></div><span>Magenta</span></button>
+    <button class="pot" data-c="y" aria-label="Druppel geel toevoegen"><div class="blob" style="background:var(--Y)"></div><span>Geel</span></button>
+  </div>
+  <div class="ctl"><button id="undo">Laatste druppel terug</button><button id="clear">Kom leegmaken</button></div>
+
+<style>
+.found{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.found h2{font-size:15px;margin:0 0 4px;line-height:1.2}
+.found p{margin:0 0 8px;font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}
+.cell{hyphens:auto;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;text-align:center;line-height:1.2}
+.cell .sw{width:30px;height:30px}
+.cell.no .sw{background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 8px)!important}
+.cell .tag{font-size:11px;color:var(--soft)}
+.why{font-size:14px;color:var(--soft)}
+.why summary{font-weight:700;color:var(--ink);cursor:pointer;min-height:32px}
+</style>
+  <section class="found">
+    <h2 id="fTitle">Gevonden kleuren: 0 van 12</h2>
+    <p id="fSub">Welke blijken alle drie de primaire kleuren nodig te hebben?</p>
+    <div class="grid" id="fGrid"></div>
+  </section>
+  <details class="why">
+    <summary>Hoe werkt het mengen?</summary>
+    <p>Verf haalt licht weg. Cyaan slorpt rood op, magenta slorpt groen op en geel slorpt blauw op. De kleur met de meeste druppels telt op volle sterkte, de andere naar verhouding. Dus 2 cyaan + 2 geel geeft hetzelfde groen als 1 + 1: alleen de verhouding telt.</p>
+    <p>Met twee primaire kleuren krijg je felle kleuren (rood, groen, blauw, oranje, violet). Zodra de derde erbij komt, slorpt die een deel van het overgebleven licht op. De kleur wordt dan donkerder en doffer: bruin, olijfgroen, kastanjebruin, marineblauw en donkergroen. Van alle drie evenveel slorpt alles op: zwart.</p>
+    <p>Dit is een vereenvoudigd model. Echte verf is minder zuiver en geeft vaak modderiger mengsels.</p>
+  </details>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const COL={c:'#00ffff',m:'#ff00ff',y:'#ffff00'}, NAME={c:'Cyaan',m:'Magenta',y:'Geel'}, MAX=8;
+const TARGETS=[
+ ['Rood',0,1,1],['Groen',1,0,1],['Blauw',1,1,0],['Oranje',0,1,2],['Violet',1,2,0],['Zeegroen',2,0,1],
+ ['Donkergroen',2,1,2],['Bruin',1,2,3],['Olijfgroen',1,1,2],['Kastanjebruin',1,2,2],['Marineblauw',2,2,1],['Pruimpaars',1,2,1]];
+let hintHtml='', drops=[], mode='free', ti=0, found=new Set();
+try{found=new Set(JSON.parse(localStorage.getItem('cmyFoundNL')||'[]'))}catch(e){}
+const mix=(c,m,y)=>{const mx=Math.max(c,m,y);if(!mx)return null;return [1-c/mx,1-m/mx,1-y/mx].map(v=>Math.round(v*255))};
+const hex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('');
+const counts=()=>{const n={c:0,m:0,y:0};drops.forEach(d=>n[d]++);return n};
+const tRGB=t=>mix(t[1],t[2],t[3]);
+const allThree=t=>t[1]&&t[2]&&t[3];
+const recipeTxt=(c,m,y)=>[['c',c],['m',m],['y',y]].filter(p=>p[1]).map(([k,v])=>`<span class="n">${v} × <i style="background:${COL[k]}"></i>${NAME[k]}</span>`).join('+');
+
+function render(){
+  const n=counts(), rgb=mix(n.c,n.m,n.y);
+  $('bowl').style.backgroundColor=rgb?hex(rgb):'#ffffff';
+  $('empty').style.display=rgb?'none':'block';
+  const used=['c','m','y'].filter(k=>n[k]).length;
+  $('recipe').innerHTML=rgb?recipeTxt(n.c,n.m,n.y)+`<span class="three">${used===3?'Alle drie de primaire kleuren':used===2?'Twee primaire kleuren':'Eén primaire kleur'}</span>`:'';
+  document.querySelectorAll('.pot').forEach(p=>p.disabled=n[p.dataset.c]>=MAX);
+  $('undo').disabled=!drops.length;$('clear').disabled=!drops.length;
+  if(mode==='chal')scoreTarget(rgb,n);
+  renderFound();
+}
+function scoreTarget(rgb,n){
+  const t=TARGETS[ti], tr=tRGB(t);
+  let pct=0;
+  if(rgb){const d=Math.hypot(rgb[0]-tr[0],rgb[1]-tr[1],rgb[2]-tr[2]);pct=Math.max(0,Math.round(100*(1-d/200)))}
+  $('tPct').textContent=pct+'%';
+  const m=$('tMsg');
+  if(rgb&&pct>=99){
+    const fresh=!found.has(t[0]);found.add(t[0]);save();
+    m.innerHTML=`<b>Gelukt!</b> ${t[0]} ${allThree(t)?'<b>heeft alle drie de primaire kleuren nodig</b>: de derde maakt het mengsel donkerder en doffer.':'heeft maar twee primaire kleuren nodig.'}${fresh?'':' (al eerder gevonden)'}`;
+    m.classList.add('on');
+  } else if(hintHtml){m.innerHTML=hintHtml;m.classList.add('on')} else m.classList.remove('on');
+}
+function setTarget(i){
+  ti=i;const t=TARGETS[ti];
+  $('tSw').style.background=hex(tRGB(t));$('tName').textContent=t[0];
+  hintHtml='';$('tMsg').classList.remove('on');
+  drops=[];render();
+}
+function renderFound(){
+  $('fTitle').textContent=`Gevonden kleuren: ${found.size} van ${TARGETS.length}`;
+  const three=TARGETS.filter(t=>found.has(t[0])&&allThree(t)).length;
+  $('fSub').textContent=found.size?`${three} van de gevonden kleuren hebben alle drie de primaire kleuren nodig.`:'Speel de uitdaging. Welke kleuren blijken alle drie de primaire kleuren nodig te hebben?';
+  $('fGrid').innerHTML=TARGETS.map((t,i)=>{const f=found.has(t[0]);return `<button class="cell${f?'':' no'}" data-i="${i}" style="border:0;background:none;padding:0"><div class="sw" style="background:${hex(tRGB(t))}"></div>${t[0]}<span class="tag">${f?(allThree(t)?'alle drie':'twee'):'nog niet'}</span></button>`}).join('');
+}
+function save(){try{localStorage.setItem('cmyFoundNL',JSON.stringify([...found]))}catch(e){}}
+
+function splash(k){
+  const b=$('bowl'),d=document.createElement('div');d.className='dot';d.style.background=COL[k];
+  const a=Math.random()*6.28,r=Math.random()*30;d.style.left=50+r*Math.cos(a)+'%';d.style.top=50+r*Math.sin(a)+'%';
+  b.appendChild(d);setTimeout(()=>d.remove(),950);
+}
+function add(k){if(counts()[k]>=MAX)return;drops.push(k);splash(k);render()}
+
+/* drag from pots */
+let drag=null;
+function overBowl(x,y){const r=$('bowl').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;return Math.hypot(x-cx,y-cy)<r.width/2+20}
+document.querySelectorAll('.pot').forEach(p=>{
+  p.addEventListener('pointerdown',e=>{
+    if(p.disabled)return;e.preventDefault();p.setPointerCapture(e.pointerId);
+    const g=document.createElement('div');g.className='ghost';g.style.background=COL[p.dataset.c];document.body.appendChild(g);
+    drag={k:p.dataset.c,g,x0:e.clientX,y0:e.clientY,moved:false};move(e);
+  });
+  p.addEventListener('pointermove',e=>{if(drag)move(e)});
+  p.addEventListener('pointerup',e=>end(e));
+  p.addEventListener('pointercancel',()=>{if(drag){drag.g.remove();drag=null;$('bowl').classList.remove('hot')}});
+  p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();add(p.dataset.c)}});
+});
+function move(e){
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)drag.moved=true;
+  drag.g.style.transform=`translate(${e.clientX}px,${e.clientY-30}px)`;
+  $('bowl').classList.toggle('hot',drag.moved&&overBowl(e.clientX,e.clientY-30));
+}
+function end(e){
+  if(!drag)return;const {k,g,moved}=drag;drag=null;$('bowl').classList.remove('hot');
+  const hit=!moved||overBowl(e.clientX,e.clientY-30);
+  const r=$('bowl').getBoundingClientRect();
+  g.classList.add('fly');
+  if(hit){g.style.transform=`translate(${r.left+r.width/2}px,${r.top+r.height/2}px) scale(.4)`;g.style.opacity='.2';setTimeout(()=>{g.remove();add(k)},300)}
+  else{g.style.opacity='0';setTimeout(()=>g.remove(),320)}
+}
+
+$('undo').onclick=()=>{drops.pop();render()};
+$('clear').onclick=()=>{drops=[];render()};
+function setMode(m){mode=m;$('tFree').setAttribute('aria-selected',m==='free');$('tChal').setAttribute('aria-selected',m==='chal');$('target').classList.toggle('on',m==='chal');if(m==='chal')setTarget(ti);else render()}
+$('tFree').onclick=()=>setMode('free');$('tChal').onclick=()=>setMode('chal');
+$('next').onclick=()=>{let i=TARGETS.findIndex((t,j)=>j>ti&&!found.has(t[0]));if(i<0)i=(ti+1)%TARGETS.length;setTarget(i)};
+$('hint').onclick=()=>{const t=TARGETS[ti],m=$('tMsg');hintHtml=`Eén recept: ${recipeTxt(t[1],t[2],t[3])}. Een veelvoud werkt ook.`;m.innerHTML=hintHtml;m.classList.add('on')};
+$('fGrid').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b){setMode('chal');setTarget(+b.dataset.i);window.scrollTo({top:0,behavior:'smooth'})}});
+render();
+}
+</script>
+</body>
+</html>
