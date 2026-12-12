@@ -10,6 +10,7 @@ index.html          overview page (reads tools.json)
 tools.json          one entry per tool: folder, title, category, description, context
 thumbs/<folder>.svg card image (a screenshot wrapped in SVG; a .jpg works too if you change the extension in index.html)
 <folder>/index.html the tool itself (one self-contained HTML file)
+lib/                shared libraries (three.js 0.128.0, used by the 3D tools via ../lib/three-0.128.0/)
 ```
 
 ## Adding a tool
