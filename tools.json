@@ -54,5 +54,12 @@
     "category": "Just for fun",
     "description": "A small game for children (in Dutch): drag drops of cyan, magenta and yellow into a bowl, mix colours and find out how subtractive colour mixing works.",
     "context": "Game · in Dutch"
+  },
+  {
+    "folder": "labyrint",
+    "title": "Labyrintgenerator (Maze generator)",
+    "category": "Just for fun",
+    "description": "Generate a printable maze on A4 (in Dutch): square, A4 rectangle, circle or hexagon, with four difficulty levels, a name line and an optional solution page. The same code always gives the same maze.",
+    "context": "Printable puzzle · in Dutch"
   }
 ]
