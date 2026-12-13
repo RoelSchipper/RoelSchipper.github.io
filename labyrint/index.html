@@ -24,8 +24,12 @@ button,input,select{font:inherit}
 header{max-width:1240px;margin:auto;padding:28px 20px 8px}
 header h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05}
 header p{margin:8px 0 0;color:var(--mut);max-width:62ch}
+.home{display:inline-block;margin:0 0 10px;color:#fff;font-size:15px;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.5)}
+.home:hover{border-color:#fff}
+@media print{.home{display:none}}
 </style>
 <header>
+  <a href="../" id="site-home" class="home">&larr; Alle tools</a>
   <h1>Labyrintgenerator</h1>
   <p>Kies een vorm en een moeilijkheidsgraad, en print het labyrint op A4. Elk labyrint heeft precies één route van start naar finish.</p>
 </header>
