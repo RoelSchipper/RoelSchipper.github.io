@@ -4,7 +4,7 @@
 <title>The church modes</title>
 <meta name="description" content="An interactive explainer of the seven church modes (Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian). Pick a mode, see its notes and characteristic note on a piano keyboard, and hear it as a scale, a typical chord progression, against a drone or compared with major. Includes a brightness ladder comparing all modes a table of the eight medieval Gregorian chant modes with finalis and reciting tone, and links to example Genevan psalms and rock songs for each mode.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Source+Sans+3:wght@400;600;700&family=Noto+Music&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121014);--ink:light-dark(#17130f,#f1ece6);--mut:light-dark(#6b645c,#a39b92);--line:light-dark(#e3ded7,#2e2a30);--red:light-dark(#b3121f,#ff6b5e);--blue:light-dark(#1f3a93,#8fa8ff);--band:light-dark(#1f3a93,#1a2245);--soft:light-dark(#eef1fa,#1c2033)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -45,6 +45,15 @@ header p{color:var(--mut);margin:8px 0 0}
 #kb .on{fill:#f2b705!important}
 #kb text{font:600 15px "Source Sans 3",sans-serif;text-anchor:middle;pointer-events:none}
 #kb .tl{fill:#17130f}#kb .tb{fill:#fff}
+#st{width:100%;height:auto;display:block;color:var(--ink);margin-top:12px}
+#st .sl{stroke:currentColor;stroke-width:1;opacity:.75}
+#st .n{fill:none;stroke:currentColor;stroke-width:2.1}
+#st .n.ch,#st .ac.ch,#st .nm.ch{stroke:var(--red);fill:var(--red)}#st .n.ch{fill:none}
+#st .n.on{stroke:#d99a00;stroke-width:3.2}
+#st .hl{fill:#f2b705;opacity:0}#st .hl.on{opacity:.35}
+#st .ac{fill:currentColor;font:20px "Noto Music","Segoe UI Symbol",serif}
+#st .cl{fill:currentColor;font:62px "Noto Music","Segoe UI Symbol","Apple Symbols",serif}
+#st .nm{fill:currentColor;font:600 15px "Source Sans 3",sans-serif;text-anchor:middle}
 #steps{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:14px 0}
 #steps span{font-weight:700;font-size:18px}
 #steps i{font-style:normal;font-size:13px;padding:2px 7px;border-radius:20px;background:var(--soft);color:var(--blue)}
@@ -82,6 +91,7 @@ header p{color:var(--mut);margin:8px 0 0}
 <div class="seg" role="group" aria-label="Starting note"><button id="tW" aria-pressed="true">On its own white key</button><button id="tC" aria-pressed="false">All starting on C</button></div>
 </div>
 <svg id="kb" viewBox="0 0 600 190" role="img" aria-label="Piano keyboard showing the notes of the mode"></svg>
+<svg id="st" viewBox="0 0 600 150" role="img" aria-label="The notes of the mode on a staff"></svg>
 <div id="steps"></div>
 <div class="play">
 <button id="pU">▶ Scale</button>
@@ -91,7 +101,7 @@ header p{color:var(--mut);margin:8px 0 0}
 <button id="pS" class="alt">■ Stop</button>
 </div>
 <div class="opts"><label class="tempo">Tempo <input id="bpm" type="range" min="60" max="200" value="110"> <span id="bv">110</span></label></div>
-<p class="note">Tap any key to hear it. Blue = notes in the mode, red = the characteristic note that sets it apart. On an iPhone, switch off silent mode to hear sound.</p>
+<p class="note">The staff shows the same notes; the note or chord that is sounding lights up. Tap any key to hear it. Blue = notes in the mode, red = the characteristic note that sets it apart. On an iPhone, switch off silent mode to hear sound.</p>
 </div>
 <div id="info" aria-live="polite"></div>
 </div>
@@ -180,7 +190,7 @@ const fm=m.iv.map((s,k)=>k===m.c&&m.n!=='Ionian'?`<em>${deg(m,k)}</em>`:deg(m,k)
 $('info').innerHTML=`<h2>${m.n}</h2><div class="f">${fm}</div><p>${m.f}. On the white keys it runs from ${L[NAT.indexOf(m.t%12)]} to ${L[NAT.indexOf(m.t%12)]}.</p><dl><dt>Character</dt><dd>${m.feel}</dd><dt>Where you hear it</dt><dd>${m.ex}</dd><dt>In church music</dt><dd>${m.ch}</dd></dl>${(()=>{const e=EX[m.n];return`<h3 class="lh">Genevan psalms</h3>${e.ps.length?`<div class="lk">${e.ps.map(p=>`<a href="${yt('Psalm '+p+' Geneefse psalm')}" target="_blank" rel="noopener">Psalm ${p} ↗</a>`).join('')}</div>`:''}${e.pn?`<p class="sm">${e.pn}</p>`:''}${e.r.length?`<h3 class="lh">Rock &amp; metal</h3><div class="lk">${e.r.map(([t,a])=>`<a href="${yt(t+' '+a)}" target="_blank" rel="noopener">${t} <small>${a}</small> ↗</a>`).join('')}</div>`:''}${e.rn?`<p class="sm">${e.rn}</p>`:''}`})()}`;
 document.querySelectorAll('#modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
 document.querySelectorAll('#lad tbody tr').forEach((r,i)=>r.classList.toggle('sel',i===cur))}
-function sel(i){cur=i;drawKb();drawInfo();if(droneOn){droneStop();droneStart()}}
+function sel(i){cur=i;drawKb();drawInfo();drawStaff(scaleCols());if(droneOn){droneStop();droneStart()}}
 $('modes').innerHTML=M.map((m,i)=>`<button data-i="${i}"><b>${m.n}</b><small>${m.tag}</small></button>`).join('');
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)sel(+b.dataset.i)});
 $('tW').onclick=()=>{fromC=false;$('tW').setAttribute('aria-pressed',true);$('tC').setAttribute('aria-pressed',false);sel(cur)};
@@ -190,28 +200,49 @@ $('lad').tBodies[0].innerHTML=M.map((m,i)=>`<tr data-i="${i}"><td>${m.n}</td>${m
 $('lad').addEventListener('click',e=>{const r=e.target.closest('tbody tr');if(r){sel(+r.dataset.i);window.scrollTo({top:0,behavior:'smooth'})}});
 // chant table
 $('ct').tBodies[0].innerHTML=CT.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td><button data-c="${i}">▶ Play</button></td></tr>`).join('');
+// staff
+const natM=p=>12*(Math.floor(p/7)+1)+NAT[p%7];
+function natSp(x){const i=NAT.indexOf(x%12),o=Math.floor(x/12)-1;return i>=0?{p:o*7+i,a:0}:{p:o*7+NAT.indexOf((x-1)%12),a:1}}
+function speller(m,T){const li=NAT.indexOf(T%12),D0=(Math.floor(T/12)-1)*7+li,mp=new Map();for(let o=-3;o<=3;o++)m.iv.forEach((v,k)=>{const x=T+v+12*o,p=D0+k+7*o;mp.set(x,{p,a:x-natM(p)})});return x=>mp.get(x)||natSp(x)}
+const nmOf=q=>L[q.p%7]+(q.a>0?'♯'.repeat(q.a):q.a<0?'♭'.repeat(-q.a):'');
+function col(xs,sp,chPc,lab){const ns=xs.map(x=>({m:x,...sp(x),ch:chPc!==null&&x%12===chPc}));if(!lab){if(ns.length===1)lab=nmOf(ns[0]);else{const t=xs[1]-xs[0],f=xs[2]-xs[0];lab=nmOf(ns[0])+(t===3?(f===6?'°':'m'):(f===8?'+':''))}}return{ns,lab,ch:ns.length===1&&ns[0].ch}}
+let SC=[];
+function drawStaff(cols){SC=cols;const st=$('st'),W=Math.round(Math.min(600,Math.max(470,(st.clientWidth||600)*1.2))),ps=cols.flatMap(c=>c.ns.map(q=>q.p)),lo=Math.min(30,...ps)-2,hi=Math.max(38,...ps)+2,top=8,Y=p=>top+(hi-p)*5,bot=Y(lo),H=bot+30,x0=70,cw=(W-10-x0)/cols.length,X=i=>x0+cw*(i+.5);
+let g='';cols.forEach((c,i)=>{g+=`<rect class="hl" data-c="${i}" x="${X(i)-cw/2+2}" y="${top}" width="${cw-4}" height="${H-top-4}" rx="6"/>`});
+for(let p=30;p<=38;p+=2)g+=`<line class="sl" x1="6" x2="${W-6}" y1="${Y(p)}" y2="${Y(p)}"/>`;
+g+=`<text class="cl" x="10" y="${Y(30)+13}">𝄞</text>`;
+cols.forEach((c,i)=>{const x=X(i);c.ns.forEach(q=>{for(let r=28;r>=q.p;r-=2)g+=`<line class="sl" x1="${x-12}" x2="${x+12}" y1="${Y(r)}" y2="${Y(r)}"/>`;for(let r=40;r<=q.p;r+=2)g+=`<line class="sl" x1="${x-12}" x2="${x+12}" y1="${Y(r)}" y2="${Y(r)}"/>`;
+if(q.a)g+=`<text class="ac${q.ch?' ch':''}" x="${x-(cw<40?18:21)}" y="${Y(q.p)+6}" text-anchor="middle">${q.a>0?'♯':'♭'}</text>`;
+g+=`<ellipse class="n${q.ch?' ch':''}" data-m="${q.m}" data-c="${i}" cx="${x}" cy="${Y(q.p)}" rx="6.6" ry="4.5" transform="rotate(-22 ${x} ${Y(q.p)})"/>`});
+g+=`<text class="nm${c.ch?' ch':''}" x="${x}" y="${bot+20}" ${cw<36?'font-size="13"':''}>${c.lab}</text>`});
+st.setAttribute('viewBox',`0 0 ${W} ${H}`);st.innerHTML=g}
+let stW=0;const stRO=new ResizeObserver(()=>{const w=$('st').clientWidth;if(w&&Math.abs(w-stW)>20&&SC.length){stW=w;drawStaff(SC)}});stRO.observe($('st'));
+function stCol(i){document.querySelectorAll('#st .hl,#st .n').forEach(r=>r.classList.toggle('on',+r.dataset.c===i))}
+function modeCh(m,T){return (T+m.iv[m.c])%12}
+function scaleCols(){const m=M[cur],T=tonic(),sp=speller(m,T),ch=modeCh(m,T);return m.iv.map(v=>T+v).concat(T+12).map(x=>col([x],sp,ch))}
 // audio
 let ac,master,live=[],timers=[],droneN=[],droneOn=false;
 function A(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.22;master.connect(ac.destination)}if(ac.state==='suspended')ac.resume();return ac}
 function tone(midi,t0,dur,vol,list){const f=440*2**((midi-69)/12),g=ac.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.03);if(dur){g.gain.setValueAtTime(vol,t0+dur);g.gain.linearRampToValueAtTime(0,t0+dur+.12)}g.connect(master);
 [[1,.6],[2,.3],[3,.12],[4,.1],[8,.03]].forEach(([h,a])=>{const o=ac.createOscillator();o.frequency.value=f*h;const og=ac.createGain();og.gain.value=a;o.connect(og).connect(g);o.start(t0);if(dur)o.stop(t0+dur+.15);list.push(o)});return g}
+function stNotes(ms){document.querySelectorAll('#st .n.on').forEach(r=>r.classList.remove('on'));ms.forEach(x=>document.querySelectorAll(`#st .n[data-m="${x}"]`).forEach(r=>r.classList.add('on')))}
 function lit(ms){document.querySelectorAll('#kb .on').forEach(r=>r.classList.remove('on'));ms.forEach(x=>{const r=document.querySelector(`#kb rect[data-m="${x}"]`);if(r)r.classList.add('on')})}
-function stop(){live.forEach(o=>{try{o.stop()}catch(e){}});live=[];timers.forEach(clearTimeout);timers=[];lit([])}
-function play(ev){try{stop();A()}catch(e){return}const beat=60/bpm;let t=ac.currentTime+.05;const t0=t;
-ev.forEach(e=>{e.n.forEach(x=>tone(x,t,e.d*beat*.95,e.n.length>1?.18:.3,live));timers.push(setTimeout(()=>lit(e.lit||e.n),(t-t0)*1000+50));t+=e.d*beat});timers.push(setTimeout(()=>lit([]),(t-t0)*1000+60))}
+function stop(){live.forEach(o=>{try{o.stop()}catch(e){}});live=[];timers.forEach(clearTimeout);timers=[];lit([]);stCol(-1)}
+function play(ev,cols,ci){try{stop();A()}catch(e){return}if(cols)drawStaff(cols);const beat=60/bpm;let t=ac.currentTime+.05;const t0=t;
+ev.forEach(e=>{e.n.forEach(x=>tone(x,t,e.d*beat*.95,e.n.length>1?.18:.3,live));const k=ci?ci[ev.indexOf(e)]:ev.indexOf(e);timers.push(setTimeout(()=>{lit(e.lit||e.n);stCol(k)},(t-t0)*1000+50));t+=e.d*beat});timers.push(setTimeout(()=>{lit([]);stCol(-1)},(t-t0)*1000+60))}
 function scale(m,T){const s=m.iv.map(x=>T+x).concat(T+12);return s.concat(s.slice(0,-1).reverse()).map((x,i,a)=>({n:[x],d:i===a.length-1?2:1}))}
 function triad(m,T,d){return[0,2,4].map(k=>{const i=d+k;return T+m.iv[i%7]+12*Math.floor(i/7)})}
-$('pU').onclick=()=>play(scale(M[cur],tonic()));
-$('pC').onclick=()=>{const m=M[cur],T=tonic();play(m.prog.map((d,i,a)=>{const tr=triad(m,T,d);return{n:[T-12+m.iv[d]].concat(tr),lit:tr,d:i===a.length-1?4:3}}))};
-$('pM').onclick=()=>{const T=tonic(),a=scale(M[1],T).slice(0,8),b=scale(M[cur],T).slice(0,8);a[7].d=3;play(a.concat(b))};
+$('pU').onclick=()=>{const T=tonic(),ev=scale(M[cur],T),up=M[cur].iv.map(v=>T+v).concat(T+12);play(ev,scaleCols(),ev.map(e=>up.indexOf(e.n[0])))};
+$('pC').onclick=()=>{const m=M[cur],T=tonic(),sp=speller(m,T),ch=modeCh(m,T);play(m.prog.map((d,i,a)=>{const tr=triad(m,T,d);return{n:[T-12+m.iv[d]].concat(tr),lit:tr,d:i===a.length-1?4:3}}),m.prog.map(d=>col(triad(m,T,d),sp,ch)))};
+$('pM').onclick=()=>{const T=tonic(),a=scale(M[1],T).slice(0,8),b=scale(M[cur],T).slice(0,8);a[7].d=3;const sa=speller(M[1],T),sb=speller(M[cur],T),ch=modeCh(M[cur],T);play(a.concat(b),a.map(e=>col(e.n,sa,null)).concat(b.map(e=>col(e.n,sb,ch))))};
 function droneStart(){try{A()}catch(e){return}const T=tonic(),n=M[cur].n==='Locrian'?[T-12,T-24]:[T-12,T-5];n.forEach(x=>tone(x,ac.currentTime,0,.12,droneN))}
 function droneStop(){droneN.forEach(o=>{try{o.stop()}catch(e){}});droneN=[]}
 $('pD').onclick=()=>{droneOn=!droneOn;$('pD').setAttribute('aria-pressed',droneOn);droneOn?droneStart():droneStop()};
 $('pS').onclick=()=>{stop();droneOn=false;droneStop();$('pD').setAttribute('aria-pressed',false)};
-$('kb').addEventListener('pointerdown',e=>{const r=e.target.closest('rect');if(!r)return;try{A()}catch(x){return}const m=+r.dataset.m;tone(m,ac.currentTime,.5,.3,live);lit([m]);setTimeout(()=>lit([]),500)});
+$('kb').addEventListener('pointerdown',e=>{const r=e.target.closest('rect');if(!r)return;try{A()}catch(x){return}const m=+r.dataset.m;tone(m,ac.currentTime,.5,.3,live);lit([m]);stNotes([m]);setTimeout(()=>{lit([]);stNotes([])},500)});
 $('bpm').oninput=e=>{bpm=+e.target.value;$('bv').textContent=bpm};
 $('ct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=CT[+b.dataset.c],lo=r[5],fin=r[6];const w=[];for(let x=lo;x<=lo+12;x++)if(NAT.includes(x%12))w.push(x);const back=w.slice(0,-1).reverse();const end=back.slice(0,back.indexOf(fin)+1);
-const ev=w.concat(end).map((x,i,a)=>({n:[x],d:i===a.length-1?3:1}));play(ev);const dg=[];try{tone(fin-12,ac.currentTime+.05,ev.reduce((s,e)=>s+e.d,0)*60/bpm,.1,live)}catch(x){}});
+const ev=w.concat(end).map((x,i,a)=>({n:[x],d:i===a.length-1?3:1}));play(ev,ev.map(e=>col(e.n,natSp,null)));const dg=[];try{tone(fin-12,ac.currentTime+.05,ev.reduce((s,e)=>s+e.d,0)*60/bpm,.1,live)}catch(x){}});
 sel(3);
 }
 </script>
