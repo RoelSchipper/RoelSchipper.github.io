@@ -147,15 +147,15 @@ const M=[
 {n:'Dorian',t:62,iv:[0,2,3,5,7,9,10],c:5,tag:'♮6',f:'Minor with a raised 6th',feel:'Minor, but hopeful and cool rather than tragic. Jazz, folk, funk.',ex:'Scarborough Fair; So What (Miles Davis); Oye Como Va.',ch:'Modes 1–2 (finalis D), the most common in chant. Dies irae is mode 1.',prog:[0,3,0]},
 {n:'Aeolian',t:69,iv:[0,2,3,5,7,8,10],c:5,tag:'minor',f:'The natural minor scale',feel:'Sad, serious, earnest. The ♭6 gives it its melancholy weight.',ex:'All Along the Watchtower; countless rock ballads.',ch:'Added by Glarean in 1547 (modes 9–10).',prog:[0,5,6,0]},
 {n:'Phrygian',t:64,iv:[0,1,3,5,7,8,10],c:1,tag:'♭2',f:'Minor with a lowered 2nd',feel:'Dark and tense; the half step just above the tonic is unmistakable. Spanish and flamenco colour.',ex:'Flamenco; White Rabbit (Jefferson Airplane); metal riffs.',ch:'Modes 3–4 (finalis E). Pange lingua is mode 3.',prog:[0,1,0]},
-{n:'Locrian',t:71,iv:[0,1,3,5,6,8,10],c:4,tag:'♭2 ♭5',f:'Minor with a lowered 2nd and 5th',feel:'Unstable: its tonic chord is diminished, so it never feels at home.',ex:'Rare in practice; Army of Me (Björk) is often cited.',ch:'Never part of the church system; Glarean rejected the B mode because of its diminished fifth.',prog:[0,1,0]}];
+{n:'Locrian',t:71,iv:[0,1,3,5,6,8,10],c:4,tag:'♭2 ♭5',f:'Minor with a lowered 2nd and 5th',feel:'Unstable: its tonic chord is diminished, so it never feels at home.',ex:'Rare in practice; mostly heard in short passages rather than whole pieces.',ch:'Never part of the church system; Glarean rejected the B mode because of its diminished fifth.',prog:[0,1,0]}];
 const EX={
 Lydian:{ps:[],pn:'None of the 124 Genevan tunes is Lydian.',r:[['Flying in a Blue Dream','Joe Satriani'],['For the Love of God','Steve Vai']]},
 Ionian:{ps:[68,134,150],pn:'Psalm 134 is the tune known in English as the Old Hundredth.',r:[['Jump','Van Halen'],["Summer of '69",'Bryan Adams']]},
 Mixolydian:{ps:[19,46,116],pn:'',r:[["Sweet Child O' Mine",'Guns N\' Roses'],['Summer Song','Joe Satriani']]},
 Dorian:{ps:[24,80,130],pn:'Dorian is the most common mode in the Genevan Psalter.',r:[['Oye Como Va','Santana'],['Another Brick in the Wall, Pt. 2','Pink Floyd']]},
-Aeolian:{ps:[6,22,38],pn:'',r:[["Livin' on a Prayer",'Bon Jovi'],['The Trooper','Iron Maiden']]},
-Phrygian:{ps:[51,69,100],pn:'Psalm 51, the prayer for forgiveness, is the classic example. Genevan Psalm 100 is not the Old Hundredth tune.',r:[['Wherever I May Roam','Metallica'],['Symphony of Destruction','Megadeth']]},
-Locrian:{ps:[],pn:'Not used in the Genevan Psalter.',r:[['Army of Me','Björk']],rn:'Metal uses Locrian in short riffs rather than whole songs.'}};
+Aeolian:{ps:[6,22,38],pn:'',r:[["Livin' on a Prayer",'Bon Jovi']]},
+Phrygian:{ps:[51,69,100],pn:'Psalm 51, the prayer for forgiveness, is the classic example. Genevan Psalm 100 is not the Old Hundredth tune.',r:[]},
+Locrian:{ps:[],pn:'Not used in the Genevan Psalter.',r:[]}};
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const CT=[
 ['1','Dorian','D','A','D–D',62,62],['2','Hypodorian','D','F','A–A',57,62],
@@ -177,7 +177,7 @@ $('kb').innerHTML=w+b}
 function drawInfo(){const m=M[cur],T=tonic(),nm=names(m,T);
 $('steps').innerHTML=nm.concat(nm[0]).map((n,k)=>k<7?`<span>${n}</span><i class="${(k<6?m.iv[k+1]:12)-m.iv[k]===1?'h':''}">${(k<6?m.iv[k+1]:12)-m.iv[k]===1?'H':'W'}</i>`:`<span>${n}</span>`).join('');
 const fm=m.iv.map((s,k)=>k===m.c&&m.n!=='Ionian'?`<em>${deg(m,k)}</em>`:deg(m,k)).join(' ');
-$('info').innerHTML=`<h2>${m.n}</h2><div class="f">${fm}</div><p>${m.f}. On the white keys it runs from ${L[NAT.indexOf(m.t%12)]} to ${L[NAT.indexOf(m.t%12)]}.</p><dl><dt>Character</dt><dd>${m.feel}</dd><dt>Where you hear it</dt><dd>${m.ex}</dd><dt>In church music</dt><dd>${m.ch}</dd></dl>${(()=>{const e=EX[m.n];return`<h3 class="lh">Genevan psalms</h3>${e.ps.length?`<div class="lk">${e.ps.map(p=>`<a href="${yt('Psalm '+p+' Geneefse psalm')}" target="_blank" rel="noopener">Psalm ${p} ↗</a>`).join('')}</div>`:''}${e.pn?`<p class="sm">${e.pn}</p>`:''}<h3 class="lh">Rock &amp; metal</h3><div class="lk">${e.r.map(([t,a])=>`<a href="${yt(t+' '+a)}" target="_blank" rel="noopener">${t} <small>${a}</small> ↗</a>`).join('')}</div>${e.rn?`<p class="sm">${e.rn}</p>`:''}`})()}`;
+$('info').innerHTML=`<h2>${m.n}</h2><div class="f">${fm}</div><p>${m.f}. On the white keys it runs from ${L[NAT.indexOf(m.t%12)]} to ${L[NAT.indexOf(m.t%12)]}.</p><dl><dt>Character</dt><dd>${m.feel}</dd><dt>Where you hear it</dt><dd>${m.ex}</dd><dt>In church music</dt><dd>${m.ch}</dd></dl>${(()=>{const e=EX[m.n];return`<h3 class="lh">Genevan psalms</h3>${e.ps.length?`<div class="lk">${e.ps.map(p=>`<a href="${yt('Psalm '+p+' Geneefse psalm')}" target="_blank" rel="noopener">Psalm ${p} ↗</a>`).join('')}</div>`:''}${e.pn?`<p class="sm">${e.pn}</p>`:''}${e.r.length?`<h3 class="lh">Rock &amp; metal</h3><div class="lk">${e.r.map(([t,a])=>`<a href="${yt(t+' '+a)}" target="_blank" rel="noopener">${t} <small>${a}</small> ↗</a>`).join('')}</div>`:''}${e.rn?`<p class="sm">${e.rn}</p>`:''}`})()}`;
 document.querySelectorAll('#modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
 document.querySelectorAll('#lad tbody tr').forEach((r,i)=>r.classList.toggle('sel',i===cur))}
 function sel(i){cur=i;drawKb();drawInfo();if(droneOn){droneStop();droneStart()}}
