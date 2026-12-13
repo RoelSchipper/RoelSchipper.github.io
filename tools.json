@@ -61,5 +61,12 @@
     "category": "Just for fun",
     "description": "Generate a printable maze on A4 (in Dutch): square, A4 rectangle, circle or hexagon, with four difficulty levels, a name line and an optional solution page. The same code always gives the same maze.",
     "context": "Printable puzzle · in Dutch"
+  },
+  {
+    "folder": "church-modes",
+    "title": "The church modes",
+    "category": "Music",
+    "description": "Hear the seven church modes, from bright Lydian to dark Locrian: scales, typical chords and a drone on a playable keyboard, the eight Gregorian chant modes, and example Genevan psalms and rock songs for each mode.",
+    "context": "Interactive explainer · with sound"
   }
 ]
