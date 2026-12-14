@@ -35,6 +35,13 @@
     "context": "Parametric modelling · Rhino/Grasshopper companion"
   },
   {
+    "folder": "concave-facade-focusing",
+    "title": "Concave facade sun focusing",
+    "category": "Parametric design",
+    "description": "How a concave glass facade focuses reflected sunlight into a hot spot near R/2. 2D ray tracing of a circular-arc facade: change radius, arc angle, flat panels, sun position, reflectance and surface errors, and read the concentration factor and irradiance. With the Amsterdam UMC case and a timelapse.",
+    "context": "Research explainer · solar reflections from curved facades (with E. Brembilla and S. G. Nugraha)"
+  },
+  {
     "folder": "gofa-brick-stacking",
     "title": "Cobot Brick Stacking",
     "category": "Digital fabrication",

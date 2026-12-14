@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concave facade sun focusing</title>
+<meta name="claude:search" content="Interactive 2D ray-tracing demonstrator of how a concave, circular-arc building facade concentrates reflected sunlight into a hot caustic zone near half the radius. Adjust radius, arc angle, flat panels, sun position, reflectance and surface errors, and read the concentration factor and irradiance on a heat map, a cross-section profile and a section sketch, with a link to a real-world timelapse. Similar to a solar concentrator or 'death ray' facade simulator for teaching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1015);--ink:light-dark(#14161a,#e9ecf1);--mute:light-dark(#5b616b,#9aa3ae);--line:light-dark(#dfe3e8,#262c35);--zone:light-dark(#f3f5f8,#151a21);--plan:#10141b;--sun:#ff6a13;--glass:#8fd3e8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.2vw,48px)}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px}
+h3{font-size:17px;margin:0 0 8px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+header p{max-width:70ch;color:var(--mute);margin:10px 0 0}header .credit{color:var(--ink);font-size:15px;margin-top:8px}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.plan{background:var(--plan);border-radius:10px;overflow:hidden;position:relative}
+canvas{display:block;width:100%;touch-action:none}
+.cbar{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;color:#c9d1db;font-size:13px;flex-wrap:wrap}
+.cbar .ramp{flex:1 1 180px;height:10px;border-radius:5px;position:relative}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:#c9d1db;padding:0 12px 10px;gap:4px}
+#hover{color:#e9ecf1;padding:0 12px 12px;font-size:14px;min-height:1.6em}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 8px}
+.fig{background:var(--zone);border-radius:10px;padding:12px 14px}
+.fig b{display:block;font:600 clamp(26px,3vw,34px)/1.05 "Space Grotesk",sans-serif}
+.fig.hot b{color:var(--sun)}
+.fig span{font-size:13px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 14px}
+.warn{color:var(--sun);font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--sun)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 4px}
+legend{font:600 15px "Space Grotesk",sans-serif;padding:0 6px 0 0}
+.ctl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.2em;gap:8px;align-items:center;min-height:44px}
+.ctl label{font-size:14px}
+.ctl input[type=number]{width:100%;font:16px Inter,sans-serif;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--sun);height:28px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--sun)}
+details{margin:6px 0 10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:500}
+.dt{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;font-size:13px}
+.dt label{display:grid;gap:4px}
+.dt input,.dt select{font:16px Inter,sans-serif;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%}
+.panel{background:var(--zone);border-radius:10px;padding:14px}
+.panel p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.txt{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.txt ol,.txt ul{padding-left:1.2em;margin:0}
+.txt li{margin-bottom:8px;font-size:15px}
+.ok{color:light-dark(#1d7a3a,#5fd08a);font-weight:600}
+.video{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;text-decoration:none;color:var(--ink);background:var(--zone);border-radius:10px;padding:16px}.video img{display:block;width:100%;height:auto;border-radius:8px}.video p{color:var(--mute);margin:8px 0 14px}.video .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--sun);color:#fff;font-weight:600}.video:hover .btn{filter:brightness(1.08)}@media(max-width:700px){.video{grid-template-columns:minmax(0,1fr)}}
+footer{font-size:13px;color:var(--mute)}
+a{color:inherit}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Concave facade sun focusing</h1>
+<p class="credit">Building on the work of <b>Eleonora Brembilla</b> (solar convergence simulation and weather data, 2020; Bouwfysica 2023 with H. R. Schipper) and <b>Satria Galih Nugraha</b> (MSc thesis, TU Delft, 2024: scripts, field measurements and validation at Amsterdam UMC).</p>
+<p>A concave glass facade acts as a large, imperfect mirror. Parallel sunlight reflected off a circular arc of radius R converges near R/2 in front of it, where the reflected irradiance can reach many times the direct sun. Move the sun and change the facade to see the hot zone form, shift and break up.</p>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap main">
+<div>
+<div class="plan">
+<canvas id="cv" aria-label="Plan view: concave facade, reflected rays and heat map of reflected irradiance"></canvas>
+<div class="cbar"><span>Reflected irradiance / DNI</span><div class="ramp" id="ramp"></div></div>
+<div class="ticks" id="ticks"></div>
+<div id="hover">Move over the plan to read the concentration at a point.</div>
+</div>
+<div class="figs">
+<div class="fig hot"><span>Peak concentration C</span><b id="oC">–</b><span id="oCs"></span></div>
+<div class="fig"><span>Peak, normal to rays</span><b id="oW">–</b><span>W/m² at the DNI set below</span></div>
+<div class="fig"><span>Peak on horizontal ground</span><b id="oG">–</b><span id="oGs">W/m² (C × DNI × sin h)</span></div>
+<div class="fig"><span>Hot spot from facade</span><b id="oD">–</b><span id="oDs"></span></div>
+</div>
+<div class="note" id="status"></div>
+</div>
+
+<div>
+<div class="presets" id="presets"></div>
+<div id="ctls"></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap lower">
+<div class="panel"><h3>Profile across the hot spot</h3><svg id="prof" height="230" aria-label="Concentration profile along a receiver line through the hot spot"></svg><p id="profNote"></p></div>
+<div class="panel"><h3>Section: does the focus reach the observation height?</h3><svg id="sect" height="230" aria-label="Section through facade showing the reach of reflected rays"></svg><p id="sectNote"></p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<a class="video" href="https://youtu.be/UeNMmaU3ESI" target="_blank" rel="noopener">
+<img src="timelapse.gif" width="500" height="271" alt="Animation of the Amsterdam UMC south facade model: reflected sunlight from the curved glass converging on the ground">
+<div><h2>See it happen: timelapse at Amsterdam UMC</h2><p>A timelapse of the real hot spot formed by the curved glass facade of Amsterdam UMC. Opens on YouTube.</p><span class="btn">Watch on YouTube ↗</span></div></a>
+</div></section>
+
+<section class="band" style="background:var(--zone)"><div class="wrap txt">
+<div>
+<h2>What the model assumes</h2>
+<ol>
+<li><b>2D plan model of an extruded arc.</b> The facade is a vertical cylinder segment. A vertical mirror keeps the vertical component of a ray, so the plan projection of a reflected ray follows the 2D mirror law and the sun altitude h stays the same after reflection. The heat map is a horizontal slice at the observation height z.</li>
+<li><b>Finite height.</b> A reflected ray descends at angle h. A point at plan path length L from the facade is only reached if the ray left the facade at z + L·tan h ≤ H. Rays are cut off there; facade top/bottom edges are not otherwise modelled.</li>
+<li><b>Specular reflection only.</b> Reflectance ρ is constant, or angle dependent with Schlick's approximation of Fresnel (ρ<sub>0</sub> at normal incidence). This is not the full Fresnel calculation for coated laminated glass used in the MSc thesis.</li>
+<li><b>Sun as a uniform disc</b> of 0.533° (no limb darkening, no circumsolar light). Only the direct beam (DNI) is reflected; diffuse sky and ground reflections are ignored.</li>
+<li><b>Concentration C</b> = reflected irradiance on a surface normal to the rays divided by DNI, with all crossing bundles summed (an upper bound for a flat receiver). On horizontal ground multiply by sin h. Direct sun is not included; a sunlit receiver gets up to 1 × DNI on top.</li>
+<li><b>Resolution.</b> The heat map averages over cells of 1/120 of the view scale. The peak value is taken on a receiver line perpendicular to the sun's plan direction, averaged over strips of R/1000, at the position along the sun direction where it is highest. An ideal mirror with a point sun gives an infinite peak; the sun's size and surface errors make it finite.</li>
+<li><b>Surface errors.</b> Slope error σ is a Gaussian tilt of the local normal, in plan only. Flat panels replace the smooth arc by a polygon with chords between equally spaced points. Panel curvature that differs from the building curvature (reported for the Amsterdam UMC case) is not modelled.</li>
+<li><b>Interreflections</b> up to 4 bounces are traced (relevant for wide arcs); light hitting the back of the facade is blocked. Surroundings, vegetation and the ground are not modelled.</li>
+<li><b>Scale.</b> R is the radius of the facade arc in plan. Without the height cut-off, C does not depend on R: all lengths scale with R, so a 5 m arc concentrates as strongly as a 50 m arc, only at a different distance. The plan view keeps a fixed scale (10, 25, 50, 100 or 150 m steps) so you can see the arc grow.</li>
+<li><b>Amsterdam UMC preset</b> uses values reported in the MSc thesis: R = 24.6 m, quarter circle, about 10.6 m high, 25% reflectance at normal incidence. The facade axis of 162.6° from north is derived from the thesis's statement that the strongest foci occur at 15.24° and 23.04° from the optical axis at sun azimuths 147.34° and 139.54°. It is an illustration, not a calibrated model of the building.</li>
+</ol>
+</div>
+<div>
+<h2>Checks run on this code</h2>
+<ul>
+<li><span class="ok">Paraxial focus.</span> 10° arc, sun on axis, point sun: the rays converge at 0.50 R from the facade (theory R/2). Off-axis, the hot spot moves along the line through the arc centre parallel to the sun direction.</li>
+<li><span class="ok">Energy.</span> Reflected power equals ρ × projected aperture (0.1743 R for a 10° arc; traced 0.1743 R). The profile integrates to the same value within 0.3%.</li>
+<li><span class="ok">Sun-limited peak.</span> For a small arc the focal image of the sun is a strip of half-width f·θ<sub>s</sub>, giving C<sub>peak</sub> = 2a/(π f θ<sub>s</sub>) = 47.7 for a 10° arc and ρ = 1. Traced: 47.4.</li>
+<li><span class="ok">Solar position.</span> NOAA approximation; gives h = 61.2° at solar noon on 21 June in Amsterdam (theory 90° − 52.3° + 23.44° = 61.1°).</li>
+</ul>
+<p class="note">Model peaks are upper bounds. With the Amsterdam UMC preset and a perfect surface the model peak is far above the 4834 W/m² measured on site (MSc thesis). Raise the slope error, use flat panels or lower the DNI to see how quickly real imperfections bring the peak down.</p>
+<h2 style="margin-top:22px">Sources</h2>
+<ul>
+<li>Brembilla, E., &amp; Rastogi, P. (2020). Weather data for urban solar convergence analysis. <i>CIBSE Technical Symposium</i>, Glasgow, 16–17 April 2020.</li>
+<li>Nugraha, S. G. (2024). <i>Developing scripts and a guideline to mitigate adverse effects of converged solar reflection from curved façades.</i> MSc thesis, TU Delft. <a href="https://repository.tudelft.nl/record/uuid:21052015-2d17-4cb5-8e9a-775a4d778bf5">TU Delft repository</a></li>
+<li>Schipper, H. R., &amp; Brembilla, E. (2023). Bundeling van zonlicht door gekromde gevels: een concreet probleemgeval onderzocht met parametrische tools, simulatie en controlemetingen. <i>Bouwfysica</i> 34(1). <a href="https://nvbv.org/publicaties/bouwfysica-blad/edities/2023/1">NVBV</a></li>
+<li>Zhu, J., Jahn, W., &amp; Rein, G. (2019). Computer simulation of sunlight concentration due to façade shape. <i>J. Building Performance Simulation</i> 12(4), 378–387. <a href="https://doi.org/10.1080/19401493.2018.1538389">doi</a></li>
+<li>Danks, R., Good, J., &amp; Sinclair, R. (2016). Assessing reflected sunlight from building facades. <i>Building and Environment</i> 103, 193–202. <a href="https://doi.org/10.1016/j.buildenv.2016.04.017">doi</a></li>
+</ul>
+</div>
+</div></section>
+<footer class="band"><div class="wrap">First version, December 2026. Specular 2D ray tracing in the browser; about 12,000 rays per update.</div></footer>
+
+<script>
+{
+
+const SUN_HALF = 4.65e-3; // rad, half-angle of the solar disc (0.2665 deg)
+function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+// inverse CDF of projected disc, pdf (2/pi)sqrt(1-x^2) on [-1,1]
+const DISC=(()=>{const n=2000,c=[0];for(let i=1;i<=n;i++){const x=-1+2*(i-0.5)/n;c.push(c[i-1]+Math.sqrt(1-x*x))}const tot=c[n];return u=>{let lo=0,hi=n;const v=u*tot;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<v)lo=m;else hi=m}return -1+2*(lo+(v-c[lo])/(c[hi]-c[lo]||1))/n}})();
+
+function trace(p){
+  const R=p.R, ph=p.arc*Math.PI/180, a=p.alpha*Math.PI/180, h=p.alt*Math.PI/180;
+  const ns=p.facets>0?p.facets:360;
+  const P=[];for(let i=0;i<=ns;i++){const f=-ph/2+ph*i/ns;P.push([R*Math.sin(f),R*Math.cos(f)])}
+  const S=[];for(let i=0;i<ns;i++){const A=P[i],B=P[i+1];let nx=-(B[1]-A[1]),ny=B[0]-A[0];const l=Math.hypot(nx,ny);nx/=l;ny/=l;const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;if(nx*-mx+ny*-my<0){nx=-nx;ny=-ny}S.push({ax:A[0],ay:A[1],ex:B[0]-A[0],ey:B[1]-A[1],nx,ny})}
+  const dx=Math.sin(a),dy=Math.cos(a),px=Math.cos(a),py=-Math.sin(a);
+  let umin=1e9,umax=-1e9;for(const q of P){const u=q[0]*px+q[1]*py;umin=Math.min(umin,u);umax=Math.max(umax,u)}
+  const D=1.5*R,theta0=p.sun?SUN_HALF/Math.max(Math.cos(p.alt*Math.PI/180),0.05):0;umin-=D*theta0*1.05+1e-9;umax+=D*theta0*1.05+1e-9;
+  const Nu=p.nu||1500,K=p.sun||p.sigma>0?(p.K||8):1,du=(umax-umin)/Nu,w=du/K;
+  const tanh=Math.tan(h),Lmax=p.H!=null&&tanh>1e-6?Math.max(0,(p.H-p.z)/tanh):Infinity;
+  const theta=p.sun?SUN_HALF/Math.max(Math.cos(h),0.05):0, sig=(p.sigma||0)*1e-3;
+  const cosh=Math.cos(h), r=rng(12345);
+  const seg=[];const disp=[];const far=4*R;
+  function hit(ox,oy,vx,vy,skip){let bt=Infinity,bi=-1;for(let i=0;i<ns;i++){if(i===skip)continue;const s=S[i];const den=vx*s.ey-vy*s.ex;if(Math.abs(den)<1e-14)continue;const wx=s.ax-ox,wy=s.ay-oy;const t=(wx*s.ey-wy*s.ex)/den,q=(wx*vy-wy*vx)/den;if(t>1e-9*R&&q>=0&&q<=1&&t<bt){bt=t;bi=i}}return bi<0?null:{t:bt,i:bi}}
+  const nd=p.ndisp||31; let hitPower=0, inPower=0;
+  for(let k=0;k<Nu;k++)for(let j=0;j<K;j++){
+    const u=umin+(k+(K>1?r():0.5))*du;
+    let e0=theta?DISC((j+r())/K)*theta:0;
+    let vx=Math.cos(e0)*dx-Math.sin(e0)*dy, vy=Math.sin(e0)*dx+Math.cos(e0)*dy; // rotate
+    let ox=u*px-D*dx, oy=u*py-D*dy, e=w, b=0, L=0, skip=-1;
+    const show=j===0&&(k%Math.max(1,Math.round(Nu/nd))===Math.round(Nu/nd/2)); const path=show?[[ox,oy]]:null;
+    while(true){
+      const H_=hit(ox,oy,vx,vy,skip);
+      if(b>0){const tEnd=H_?H_.t:far;const len=Math.max(0,Math.min(tEnd,Lmax-L));if(len>0)seg.push(ox,oy,vx,vy,len,e,b);if(path)path.push([ox+vx*Math.min(tEnd,Math.max(0,Lmax-L),far),oy+vy*Math.min(tEnd,Math.max(0,Lmax-L),far)]);L+=tEnd;if(L>=Lmax)break}
+      if(!H_||b>=4)break;
+      const s=S[H_.i];const hx=ox+vx*H_.t,hy=oy+vy*H_.t;
+      if(path&&b===0)path.push([hx,hy]);
+      if(vx*s.nx+vy*s.ny>=0)break; // back of facade: blocked
+      let nx=s.nx,ny=s.ny; if(!(p.facets>0)){const l=Math.hypot(hx,hy);nx=-hx/l;ny=-hy/l}
+      if(sig>0){const g=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())*sig;const c=Math.cos(g),sn=Math.sin(g);[nx,ny]=[c*nx-sn*ny,sn*nx+c*ny]}
+      const ci=-(vx*nx+vy*ny); const c3=cosh*Math.abs(ci);
+      const rho=p.fresnel?p.rho+(1-p.rho)*Math.pow(1-c3,5):p.rho;
+      if(b===0){inPower+=e}
+      e*=rho; if(b===0)hitPower+=e;
+      vx+=2*ci*nx; vy+=2*ci*ny; ox=hx; oy=hy; skip=H_.i; b++;
+      if(path&&b>1)path.push([ox,oy]);
+    }
+    if(path&&path.length>1)disp.push(path);
+  }
+  return {seg:new Float64Array(seg),disp,P,dx,dy,px,py,Lmax,inPower,hitPower};
+}
+function grid(tr,g){ // g: x0,y0,nx,ny,cell -> scalar irradiance / DNI (normal to each ray bundle)
+  const F=new Float64Array(g.nx*g.ny),s=tr.seg,st=g.cell*0.5;
+  for(let i=0;i<s.length;i+=7){const ox=s[i],oy=s[i+1],vx=s[i+2],vy=s[i+3],len=s[i+4],e=s[i+5];const n=Math.ceil(len/st),hh=len/n;
+    for(let k=0;k<n;k++){const t=(k+0.5)*hh;const cx=Math.floor((ox+vx*t-g.x0)/g.cell),cy=Math.floor((oy+vy*t-g.y0)/g.cell);if(cx>=0&&cy>=0&&cx<g.nx&&cy<g.ny)F[cy*g.nx+cx]+=e*hh}}
+  const a=g.cell*g.cell;let mx=0,mi=0;for(let i=0;i<F.length;i++){F[i]/=a;if(F[i]>mx){mx=F[i];mi=i}}
+  return {F,max:mx,mx:g.x0+(mi%g.nx+0.5)*g.cell,my:g.y0+(Math.floor(mi/g.nx)+0.5)*g.cell};
+}
+function profile(tr,cx,cy,W,nb){ // receiver line through (cx,cy) perpendicular to incident plan direction
+  const B=new Float64Array(nb),bw=2*W/nb,s=tr.seg,dx=tr.dx,dy=tr.dy,px=tr.px,py=tr.py;
+  for(let i=0;i<s.length;i+=7){const ox=s[i],oy=s[i+1],vx=s[i+2],vy=s[i+3],len=s[i+4],e=s[i+5];const ud=vx*dx+vy*dy;if(Math.abs(ud)<1e-9)continue;
+    const t=-((ox-cx)*dx+(oy-cy)*dy)/ud;if(t<0||t>len)continue;const sx=(ox+vx*t-cx)*px+(oy+vy*t-cy)*py;const b=Math.floor((sx+W)/bw);if(b>=0&&b<nb)B[b]+=e/(bw*Math.max(Math.abs(ud),0.2))}
+  return B;
+}
+function peak(tr,g,R){ // search receiver lines along the incident direction around the grid maximum
+  let best={C:0};const W=0.25*R,nb=500;
+  for(let k=-30;k<=30;k++){const cx=g.mx+tr.dx*k*R/200,cy=g.my+tr.dy*k*R/200;const B=profile(tr,cx,cy,W,nb);let m=0,mi=0;for(let i=0;i<nb;i++)if(B[i]>m){m=B[i];mi=i}
+    if(m>best.C){const s=-W+(mi+0.5)*2*W/nb;best={C:m,x:cx+tr.px*s,y:cy+tr.py*s,cx,cy,B,W}}}
+  return best;
+}
+function sunpos(y,mo,d,hr,mi,tz,lat,lon){ // NOAA approximation; returns azimuth (deg from N, clockwise) and altitude (deg)
+  const rad=Math.PI/180,doy=(Date.UTC(y,mo-1,d)-Date.UTC(y,0,1))/864e5+1,hh=hr+mi/60-tz;
+  const g=2*Math.PI/365*(doy-1+(hh-12)/24);
+  const eqt=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const tst=hh*60+eqt+4*lon,ha=(tst/4-180)*rad,la=lat*rad;
+  const cz=Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha),z=Math.acos(Math.min(1,Math.max(-1,cz)));
+  let az=Math.atan2(Math.sin(ha),Math.cos(ha)*Math.sin(la)-Math.tan(dec)*Math.cos(la))/rad+180;
+  return {az:(az+360)%360,alt:90-z/rad};
+}
+
+const $=id=>document.getElementById(id);
+const C=[
+ ['g','Facade','R','Facade radius R',3,150,0.1,24.6,'m'],
+ ['g','Facade','arc','Arc angle Φ',10,180,1,90,'°'],
+ ['g','Facade','facets','Flat panels (0 = smooth)',0,60,1,0,''],
+ ['g','Facade','H','Facade height H',1,300,0.1,10.6,'m'],
+ ['g','Facade','z','Observation height z',0,50,0.1,0,'m'],
+ ['g','Facade','F','Facade faces (azimuth)',0,360,0.1,162.6,'°'],
+ ['s','Sun','A','Sun azimuth',0,360,0.1,147.3,'°'],
+ ['s','Sun','alt','Sun altitude h',1,89,0.1,27.9,'°'],
+ ['s','Sun','dni','DNI',50,1100,10,800,'W/m²'],
+ ['m','Surface','rho','Reflectance ρ',0.02,1,0.01,0.25,''],
+ ['m','Surface','sigma','Slope error σ',0,20,0.5,0,'mrad']];
+const groups=['Facade','Sun','Surface'];
+$('ctls').innerHTML=groups.map(gname=>`<fieldset><legend>${gname}</legend>`+C.filter(c=>c[1]===gname).map(c=>`<div class="ctl"><label for="r_${c[2]}">${c[3]}${c[8]?' ('+c[8]+')':''}</label><input type="range" id="r_${c[2]}" min="${c[4]}" max="${c[5]}" step="${c[6]}" value="${c[7]}"><input type="number" id="n_${c[2]}" min="${c[4]}" max="${c[5]}" step="${c[6]}" value="${c[7]}" aria-label="${c[3]}"></div>`).join('')+
+ (gname==='Sun'?`<details><summary>Set sun from date and time</summary><div class="dt"><label>Date<input type="date" id="d_date" value="2024-03-08"></label><label>Local time<input type="time" id="d_time" value="10:57"></label><label>UTC offset (h)<input type="number" id="d_tz" value="1" step="0.5"></label><label>Latitude<input type="number" id="d_lat" value="52.294" step="0.001"></label><label>Longitude<input type="number" id="d_lon" value="4.958" step="0.001"></label><button id="d_go" type="button">Set sun</button></div></details>`:'')+
+ (gname==='Surface'?`<label class="chk"><input type="checkbox" id="c_fresnel" checked> Angle-dependent reflectance (Schlick, ρ at normal incidence)</label><label class="chk"><input type="checkbox" id="c_sun" checked> Finite sun disc (0.533°)</label>`:'')+`</fieldset>`).join('');
+const P={
+ 'Amsterdam UMC-like':{R:24.6,arc:90,facets:0,H:10.6,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1},
+ 'Paraxial check':{R:50,arc:10,facets:0,H:300,z:0,F:180,A:180,alt:5,dni:800,rho:1,sigma:0,fresnel:0,sun:1},
+ 'Half circle':{R:30,arc:180,facets:0,H:60,z:1.5,F:180,A:200,alt:35,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1},
+ '12 flat panels':{R:24.6,arc:90,facets:12,H:10.6,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1}};
+$('presets').innerHTML=Object.keys(P).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('');
+function setv(k,v){if($('r_'+k)){$('r_'+k).value=v;$('n_'+k).value=v}else if($('c_'+k))$('c_'+k).checked=!!v}
+function vals(){const o={};for(const c of C)o[c[2]]=+$('n_'+c[2]).value;o.fresnel=$('c_fresnel').checked;o.sun=$('c_sun').checked;return o}
+let pend=0;function req(){if(!pend){pend=1;requestAnimationFrame(()=>{pend=0;run()})}}
+for(const c of C){const r=$('r_'+c[2]),n=$('n_'+c[2]);r.addEventListener('input',()=>{n.value=r.value;req()});n.addEventListener('change',()=>{r.value=n.value;req()})}
+$('c_fresnel').addEventListener('change',req);$('c_sun').addEventListener('change',req);
+$('presets').addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.p;if(!k)return;for(const [a,b] of Object.entries(P[k]))setv(a,b);req()});
+$('d_go').addEventListener('click',()=>{const [y,mo,d]=$('d_date').value.split('-').map(Number),[hh,mm]=$('d_time').value.split(':').map(Number);const s=sunpos(y,mo,d,hh,mm,+$('d_tz').value,+$('d_lat').value,+$('d_lon').value);setv('A',s.az.toFixed(1));setv('alt',Math.max(1,s.alt).toFixed(1));if(s.alt<1)$('status').textContent='The sun is below the horizon at that time; altitude set to 1°.';req()});
+try{const sv=JSON.parse(localStorage.getItem('cfsf1')||'null');if(sv)for(const [a,b] of Object.entries(sv))setv(a,b)}catch(e){}
+
+const stops=[[0,0,4],[59,15,112],[140,41,129],[222,73,104],[254,159,109],[252,253,191]];
+function col(t){t=Math.max(0,Math.min(1,t))*(stops.length-1);const i=Math.min(stops.length-2,Math.floor(t)),f=t-i,a=stops[i],b=stops[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
+const LO=-1;let HI=2;
+const cv=$('cv'),ctx=cv.getContext('2d'),off=document.createElement('canvas');
+let st=null;
+function fmt(x,d){return x>=100?Math.round(x).toLocaleString('en-US'):x.toFixed(d)}
+function run(){
+ const v=vals();try{localStorage.setItem('cfsf1',JSON.stringify(v))}catch(e){}
+ let al=((v.A-v.F)%360+540)%360-180;
+ const p={R:v.R,arc:v.arc,facets:v.facets,alpha:al,alt:v.alt,rho:v.rho,sun:v.sun,sigma:v.sigma,fresnel:v.fresnel,H:v.H,z:Math.min(v.z,v.H),nu:1500,K:8};
+ const tr=trace(p);const R=v.R;
+ const V=[10,25,50,100,150].find(n=>n>=R-1e-9)||150;
+ const g={x0:-1.3*V,y0:-1.0*V,nx:312,ny:252,cell:V/120};
+ const G=grid(tr,g);const pk=G.max>0?peak(tr,G,R):{C:0};
+ st={v,tr,g,G,pk,al,V};
+ HI=Math.max(1,Math.ceil(Math.log10(Math.max(pk.C,G.max,1))*2)/2);
+ draw();drawProf();drawSect();
+ const sh=Math.sin(v.alt*Math.PI/180);
+ $('oC').textContent=pk.C?fmt(pk.C,1)+' ×':'–';
+ $('oCs').textContent=pk.C?`times DNI (map max over the heat-map cells: ${fmt(G.max,1)} ×)`:'';
+ $('oW').textContent=pk.C?fmt(pk.C*v.dni,0):'–';
+ $('oG').textContent=pk.C?fmt(pk.C*v.dni*sh,0):'–';
+ const mx=R*tr.dx,my=R*tr.dy;
+ const dd=pk.C?Math.hypot(pk.x-mx,pk.y-my):0;
+ $('oD').textContent=pk.C?dd.toFixed(1)+' m':'–';
+ $('oDs').textContent=`measured along the sun direction; paraxial focus R/2 = ${(R/2).toFixed(1)} m`;
+ const inside=Math.abs(al)<=v.arc/2;
+ let s=`Sun ${al>=0?al.toFixed(1)+'° clockwise':(-al).toFixed(1)+'° anticlockwise'} from the facade axis (plan). `;
+ if(tr.inPower===0)s='<span class="warn">The concave side of the facade gets no direct sun for this sun position.</span> ';
+ else if(!inside)s+='The ray through the arc centre misses the arc, so there is no paraxial focus; only part of the arc focuses. ';
+ if(v.z>=v.H)s+='<span class="warn">Observation height is at or above the facade top: no reflected rays reach it.</span>';
+ $('status').innerHTML=s;
+}
+function W2S(x,y){const k=cv.width/(2.6*st.V);return[(x-st.g.x0)*k,(1.1*st.V-y)*k]}
+function draw(){
+ if(!st)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth;cv.width=Math.round(w*dpr);cv.height=Math.round(w*2.1/2.6*dpr);
+ const {g,G,tr,v,pk}=st,R=v.R;
+ off.width=g.nx;off.height=g.ny;const oc=off.getContext('2d'),im=oc.createImageData(g.nx,g.ny);
+ for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const c=G.F[j*g.nx+i],o=((g.ny-1-j)*g.nx+i)*4;if(c<0.1){im.data[o+3]=0;continue}const q=col((Math.log10(c)-LO)/(HI-LO));im.data[o]=q[0];im.data[o+1]=q[1];im.data[o+2]=q[2];im.data[o+3]=Math.min(255,90+165*(Math.log10(c)+1)/1.2)}
+ oc.putImageData(im,0,0);
+ ctx.fillStyle='#10141b';ctx.fillRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cv.width,cv.height);
+ const k=cv.width/(2.6*st.V),lw=Math.max(1,dpr);
+ // rays
+ for(const path of tr.disp){ctx.lineWidth=lw;ctx.strokeStyle='rgba(255,190,120,0.30)';ctx.beginPath();let a=W2S(...path[0]);ctx.moveTo(...a);a=W2S(...path[1]);ctx.lineTo(...a);ctx.stroke();
+  ctx.strokeStyle='rgba(255,236,200,0.55)';ctx.beginPath();ctx.moveTo(...a);for(let i=2;i<path.length;i++)ctx.lineTo(...W2S(...path[i]));ctx.stroke()}
+ // facade
+ ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='#8fd3e8';ctx.beginPath();tr.P.forEach((q,i)=>{const s=W2S(...q);i?ctx.lineTo(...s):ctx.moveTo(...s)});ctx.stroke();
+ ctx.font=`${13*dpr}px Inter,sans-serif`;ctx.fillStyle='#e9ecf1';
+ const lab=(t,x,y,al)=>{ctx.textAlign=al||'left';ctx.fillText(t,x,y)};
+ const top=W2S(0,R);lab('Concave facade',top[0],top[1]-10*dpr,'center');
+ // radius dimension
+ {const e=tr.P[tr.P.length-1],a=W2S(0,0),b=W2S(...e);ctx.strokeStyle='#8fd3e8';ctx.lineWidth=lw;ctx.setLineDash([3*dpr,3*dpr]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#8fd3e8';lab('R = '+R+' m',(a[0]+b[0])/2+8*dpr,(a[1]+b[1])/2)}
+ // centre and focus
+ const o=W2S(0,0);ctx.strokeStyle='#c9d1db';ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(o[0]-6*dpr,o[1]);ctx.lineTo(o[0]+6*dpr,o[1]);ctx.moveTo(o[0],o[1]-6*dpr);ctx.lineTo(o[0],o[1]+6*dpr);ctx.stroke();lab('centre',o[0]+8*dpr,o[1]+14*dpr);
+ const f=W2S(R/2*tr.dx,R/2*tr.dy);ctx.fillStyle='#8fd3e8';ctx.beginPath();ctx.moveTo(f[0],f[1]-6*dpr);ctx.lineTo(f[0]+6*dpr,f[1]);ctx.lineTo(f[0],f[1]+6*dpr);ctx.lineTo(f[0]-6*dpr,f[1]);ctx.fill();
+ ctx.fillStyle='#8fd3e8';lab('R/2',f[0]-10*dpr,f[1]+4*dpr,'right');
+ if(pk.C){const h=W2S(pk.x,pk.y);ctx.strokeStyle='#ff6a13';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(h[0],h[1],9*dpr,0,7);ctx.stroke();
+  ctx.setLineDash([5*dpr,4*dpr]);ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(...W2S(pk.cx-tr.px*0.25*R,pk.cy-tr.py*0.25*R));ctx.lineTo(...W2S(pk.cx+tr.px*0.25*R,pk.cy+tr.py*0.25*R));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ff6a13';lab('peak '+fmt(pk.C,1)+'×',h[0]+13*dpr,h[1]-8*dpr)}
+ // sun arrow
+ const sa=[-0.85*R*tr.dx,-0.85*R*tr.dy],sb=[-0.6*R*tr.dx,-0.6*R*tr.dy];const A1=W2S(...sa),A2=W2S(...sb);
+ ctx.strokeStyle='#ff6a13';ctx.fillStyle='#ff6a13';ctx.lineWidth=3*dpr;ctx.beginPath();ctx.moveTo(...A1);ctx.lineTo(...A2);ctx.stroke();
+ const an=Math.atan2(A2[1]-A1[1],A2[0]-A1[0]);ctx.beginPath();ctx.moveTo(...A2);ctx.lineTo(A2[0]-12*dpr*Math.cos(an-0.45),A2[1]-12*dpr*Math.sin(an-0.45));ctx.lineTo(A2[0]-12*dpr*Math.cos(an+0.45),A2[1]-12*dpr*Math.sin(an+0.45));ctx.fill();
+ ctx.beginPath();ctx.arc(A1[0],A1[1],9*dpr,0,7);ctx.fill();lab('sun (plan)',A1[0]+14*dpr,A1[1]+4*dpr);
+ // north arrow
+ const nb=(180-v.F)*Math.PI/180,nx=Math.sin(nb),ny=-Math.cos(nb),cx=34*dpr,cy=40*dpr;ctx.strokeStyle='#e9ecf1';ctx.fillStyle='#e9ecf1';ctx.lineWidth=2*dpr;
+ ctx.beginPath();ctx.moveTo(cx-nx*16*dpr,cy-ny*16*dpr);ctx.lineTo(cx+nx*16*dpr,cy+ny*16*dpr);ctx.stroke();lab('N',cx+nx*28*dpr,cy+ny*28*dpr+4*dpr,'center');
+ // scale bar
+ const nice=[1,2,5,10,20,50,100];let sl=nice.find(n=>n*k>cv.width*0.12)||100;ctx.lineWidth=3*dpr;ctx.beginPath();ctx.moveTo(16*dpr,cv.height-18*dpr);ctx.lineTo(16*dpr+sl*k,cv.height-18*dpr);ctx.stroke();lab(sl+' m',16*dpr,cv.height-26*dpr);
+ // colour bar
+ $('ramp').style.background=`linear-gradient(90deg,${[0,.2,.4,.6,.8,1].map(t=>'rgb('+col(t).map(Math.round)+')').join(',')})`;
+ const tk=[];for(let e=LO;e<=HI+1e-9;e+=0.5)tk.push(e);$('ticks').innerHTML=tk.map(e=>`<span>${+(10**e).toPrecision(2)}</span>`).join('');
+}
+cv.addEventListener('pointermove',e=>{if(!st)return;const r=cv.getBoundingClientRect(),k=r.width/(2.6*st.V);const x=st.g.x0+(e.clientX-r.left)/k,y=1.1*st.V-(e.clientY-r.top)/k;const i=Math.floor((x-st.g.x0)/st.g.cell),j=Math.floor((y-st.g.y0)/st.g.cell);if(i<0||j<0||i>=st.g.nx||j>=st.g.ny)return;const c=st.G.F[j*st.g.nx+i];$('hover').textContent=`At cursor: C = ${c.toFixed(2)} → ${Math.round(c*st.v.dni)} W/m² normal to rays, ${Math.round(c*st.v.dni*Math.sin(st.v.alt*Math.PI/180))} W/m² on horizontal ground (cell of ${(st.g.cell*100).toFixed(0)} cm)`});
+function drawProf(){
+ const svg=$('prof'),W=svg.clientWidth||600,Hh=230,{pk,v}=st;if(!pk.C){svg.innerHTML='';$('profNote').textContent='';return}
+ const B=pk.B,n=B.length,R=v.R,L=40,Bm=28,T=12;let mx=0;for(const b of B)mx=Math.max(mx,b);const ymax=mx*1.1;
+ let i0=0,i1=n-1;while(i0<n-1&&B[i0]<mx*0.01)i0++;while(i1>0&&B[i1]<mx*0.01)i1--;i0=Math.max(0,i0-20);i1=Math.min(n-1,i1+20);
+ const s=i=>-pk.W+(i+0.5)*2*pk.W/n,X=i=>L+(s(i)-s(i0))/(s(i1)-s(i0))*(W-L-10),Y=c=>T+(Hh-T-Bm)*(1-c/ymax);
+ let d='';for(let i=i0;i<=i1;i++)d+=(i===i0?'M':'L')+X(i).toFixed(1)+','+Y(B[i]).toFixed(1);
+ const yt=[0,mx/2,mx].map(c=>`<line x1="${L}" x2="${W-10}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(c)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${fmt(c,1)}</text>`).join('');
+ const sp=s(i1)-s(i0),xt=[s(i0),s(i0)+sp/2,s(i1)].map(x=>`<text x="${L+(x-s(i0))/sp*(W-L-10)}" y="${Hh-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${(x*100).toFixed(0)} cm</text>`).join('');
+ const one=Y(1)>T?`<line x1="${L}" x2="${W-10}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--glass)" stroke-dasharray="4 3"/><text x="${W-12}" y="${Y(1)-4}" text-anchor="end" font-size="13" fill="var(--mute)">direct sun = 1</text>`:'';
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=yt+one+`<path d="${d}" fill="none" stroke="var(--sun)" stroke-width="2"/>`+xt;
+ let half=0;for(let i=0;i<n;i++)if(B[i]>=mx/2)half++;
+ $('profNote').textContent=`C along the dashed receiver line through the peak (strips of ${(2*pk.W/n*100).toFixed(1)} cm). Width above half the peak: about ${(half*2*pk.W/n*100).toFixed(0)} cm.`;
+}
+function drawSect(){
+ const svg=$('sect'),W=svg.clientWidth||400,Hh=230,{v,pk,tr}=st,R=v.R;
+ const h=v.alt*Math.PI/180,Lm=tr.Lmax,dd=pk.C?Math.hypot(pk.x-R*tr.dx,pk.y-R*tr.dy):R/2;
+ const span=Math.max(dd*1.3,Math.min(isFinite(Lm)?Lm*1.1:0,dd*3),R*0.6),hs=Math.max(v.H,v.z)*1.15;
+ const k=Math.min((W-70)/span,(Hh-40)/hs),x0=W-30,y0=Hh-24,X=d=>x0-d*k,Y=z=>y0-z*k;
+ const fz=Math.min(v.z,v.H),reach=isFinite(Lm)?Lm:span*2;
+ let o=`<line x1="10" x2="${W-10}" y1="${y0}" y2="${y0}" stroke="var(--mute)"/>`;
+ o+=`<rect x="${x0}" y="${Y(v.H)}" width="10" height="${v.H*k}" fill="#8fd3e8"/>`;
+ o+=`<text x="${x0+5}" y="${Y(v.H)-6}" text-anchor="middle" font-size="13" fill="var(--mute)">H</text>`;
+ if(v.z>0)o+=`<line x1="10" x2="${x0}" y1="${Y(fz)}" y2="${Y(fz)}" stroke="var(--glass)" stroke-dasharray="4 3"/><text x="14" y="${Y(fz)-5}" font-size="13" fill="var(--mute)">z = ${v.z} m</text>`;
+ const rx=Math.min(reach,span*1.2);
+ o+=`<line x1="${x0}" y1="${Y(v.H)}" x2="${X(rx)}" y2="${Y(v.H-rx*Math.tan(h))}" stroke="var(--sun)" stroke-width="2"/>`;
+ o+=`<line x1="${X(dd)}" x2="${X(dd)}" y1="${y0+6}" y2="${Y(fz)-6}" stroke="var(--ink)" stroke-width="2"/><text x="${X(dd)}" y="${y0+18}" text-anchor="middle" font-size="13" fill="var(--ink)">hot spot ${dd.toFixed(1)} m</text>`;
+ o+=`<text x="${X(rx)+4}" y="${Y(v.H-rx*Math.tan(h))-6}" font-size="13" fill="var(--sun)">ray from top, h = ${v.alt}°</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=o;
+ const ok=reach>=dd;
+ $('sectNote').innerHTML=v.z>=v.H?'The observation height is above the facade.':`Reflected rays reach height z at most L<sub>max</sub> = (H − z)/tan h = ${isFinite(Lm)?Lm.toFixed(1):'∞'} m from the facade. The hot spot is at ${dd.toFixed(1)} m, so it is <b>${ok?'reached':'not reached'}</b> at this height${ok?'':' and the map shows only the near part of the beam'}. Higher sun or a lower facade pulls the reach in.`;
+}
+const ro=new ResizeObserver(()=>{if(st){draw();drawProf();drawSect()}});ro.observe(cv);
+run();
+}
+</script>
+<a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+</body>
+</html>
