@@ -14,6 +14,13 @@
     "context": "Lecture tool · CIEM5000 Safety & Reliability"
   },
   {
+    "folder": "monty-hall",
+    "title": "The Monty Hall problem (Het Monty Hall-probleem)",
+    "category": "Probability",
+    "description": "Three doors, one car, two goats. Choose a door, place the car and let the host open a door: an interactive probability tree shows why switching wins with probability 2/3. With the story of Marilyn vos Savant, a video and references.",
+    "context": "Interactive explainer · Dutch and English"
+  },
+  {
     "folder": "sketch-to-3d",
     "title": "Sketch to 3D models",
     "category": "Parametric design",
