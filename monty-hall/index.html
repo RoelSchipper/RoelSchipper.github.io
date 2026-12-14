@@ -15,12 +15,14 @@
   html[lang=nl] .en, html[lang=en] .nl{display:none!important}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
   .wrap{max-width:980px;margin:0 auto;padding:0 22px}
-  header{padding-top:44px;padding-bottom:8px}
+  header{padding-top:12px;padding-bottom:8px}
   .kicker{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;letter-spacing:.04em;color:var(--accent-ink);text-transform:uppercase;margin:0 0 8px}
   h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 12px;font-weight:600}
   h2{font-size:22px;margin:0 0 10px;font-weight:600}
+  .hero{margin:0 0 26px}
+  .hero img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
   .lead{font-size:18px;color:var(--muted);max-width:760px;margin:0}
-  .lang{position:absolute;top:16px;right:18px;display:flex;gap:4px}
+  .lang{display:flex;justify-content:flex-end;gap:4px;max-width:980px;margin:0 auto;padding:14px 22px 0}
   .lang button,.ctl button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
   .lang button[aria-pressed=true],.ctl button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
   button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -54,6 +56,9 @@
 </div>
 
 <header class="wrap">
+  <figure class="hero">
+    <img src="show.jpg" width="1600" height="900" alt="Spelshow: een presentator wijst naar drie deuren, achter de geopende middelste deur staat een geit; een kandidaat kijkt toe en twijfelt. / Game show: a host points at three doors, the opened middle door reveals a goat; a contestant watches and hesitates.">
+  </figure>
   <p class="kicker"><span class="nl">Kansrekening · interactieve uitleg</span><span class="en">Probability · interactive explainer</span></p>
   <h1><span class="nl">Het Monty Hall-probleem</span><span class="en">The Monty Hall problem</span></h1>
   <p class="lead nl">Achter één van drie deuren staat een auto, achter de andere twee een geit. Je kiest een deur. De presentator, die weet waar de auto staat, opent daarna een andere deur met een geit en vraagt: blijf je bij je keuze, of wissel je? Wisselen wint in 2 van de 3 gevallen. De boom hieronder laat zien waarom.</p>
