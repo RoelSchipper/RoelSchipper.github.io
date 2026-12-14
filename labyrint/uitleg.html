@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="nl" data-l="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoe de labyrintgenerator werkt · How the maze generator works</title>
+<meta name="description" content="Uitleg met illustraties van het algoritme achter de labyrintgenerator: vorm als graaf, growing tree, opspannende boom, één route, moeilijkheid en reproduceerbaar toeval. Explanation with illustrations of the maze generator's algorithm.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#10131a;--mut:#5b6270;--blue:#0b3f6e;--line:#dfe3ea;--soft:#eef3f9;--red:#c1121f;--amb:#f2b705}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+p{max-width:68ch;margin:0 0 12px}
+a{color:var(--blue)}
+button,select{font:inherit}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+html[data-l=nl] [lang=en]:not(html),html[data-l=en] [lang=nl]:not(html){display:none!important}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:22px 0 34px}
+.nav{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.nav a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.5)}
+.lang{display:flex;gap:4px}
+.lang button{min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:8px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--blue);font-weight:700;border-color:#fff}
+.top h1{font-size:clamp(32px,5.5vw,50px)}
+.top p{color:#dce6f0;margin-top:12px;font-size:18px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:22px}
+.summary a{display:block;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;text-decoration:none;line-height:1.35}
+.summary a b{display:block;font-family:Literata,Georgia,serif;font-size:15px;color:#ffd84a;margin-bottom:2px}
+.summary a:hover{background:rgba(255,255,255,.18)}
+</style>
+<header class="top"><div class="w">
+  <div class="nav">
+    <span><a href="./" lang="nl">&larr; Terug naar de labyrintgenerator</a><a href="./" lang="en">&larr; Back to the maze generator</a> &nbsp;·&nbsp; <a href="../" lang="nl">Alle tools</a><a href="../" lang="en">All tools</a></span>
+    <div class="lang" role="group" aria-label="Taal / Language"><button id="bNl" aria-pressed="true">Nederlands</button><button id="bEn" aria-pressed="false">English</button></div>
+  </div>
+  <h1 lang="nl">Hoe de labyrintgenerator werkt</h1>
+  <h1 lang="en">How the maze generator works</h1>
+  <p lang="nl">Elk labyrint is een willekeurige <b>opspannende boom</b> door een rooster van vakjes. Dat ene idee verklaart waarom er altijd precies één route van start naar finish is.</p>
+  <p lang="en">Every maze is a random <b>spanning tree</b> through a grid of cells. That one idea explains why there is always exactly one route from start to finish.</p>
+  <nav class="summary">
+    <a href="#s1"><b>1</b><span lang="nl">Vorm wordt een graaf</span><span lang="en">Shape becomes a graph</span></a>
+    <a href="#s2"><b>2</b><span lang="nl">Gangen uithakken</span><span lang="en">Carving corridors</span></a>
+    <a href="#s3"><b>3</b><span lang="nl">Drie soorten gangen</span><span lang="en">Three corridor styles</span></a>
+    <a href="#s4"><b>4</b><span lang="nl">Een boom: één route</span><span lang="en">A tree: one route</span></a>
+    <a href="#s5"><b>5</b><span lang="nl">Moeilijkheid</span><span lang="en">Difficulty</span></a>
+    <a href="#s6"><b>6</b><span lang="nl">Toeval dat je kunt herhalen</span><span lang="en">Repeatable randomness</span></a>
+  </nav>
+</div></header>
+
+<style>
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px}
+section h2 i{font-style:normal;color:var(--red);margin-right:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:18px}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px}
+figcaption{font-size:15px;color:var(--mut);margin-top:6px;line-height:1.4}
+figcaption b{color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:var(--mut);margin:10px 0}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:16px;height:16px;border-radius:3px;display:inline-block;border:1px solid #9aa3b2}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:18px}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctl button,.ctl select{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer}
+.ctl button.p{background:var(--blue);color:#fff}
+.stat{font-size:16px;margin:6px 0 0}
+.stat b{font-variant-numeric:tabular-nums}
+.log{font-size:15px;color:var(--mut);min-height:3.2em;margin-top:8px;padding:10px 12px;background:var(--soft);border-radius:8px}
+ol.steps{padding-left:22px;margin:0 0 12px;max-width:68ch}
+ol.steps li{margin-bottom:6px}
+.box{background:var(--soft);border-radius:10px;padding:14px 18px;max-width:68ch;margin-top:14px}
+.box p:last-child{margin:0}
+.seedrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.seedrow input{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:8px;width:140px;text-transform:uppercase}
+</style>
+<main>
+
+<section id="s1"><div class="w">
+  <h2><i>1</i><span lang="nl">De vorm wordt een graaf</span><span lang="en">The shape becomes a graph</span></h2>
+  <p lang="nl">Eerst wordt de vorm verdeeld in vakjes. Elk vakje is een <b>knoop</b> (stip); elke muur tussen twee buurvakjes is een mogelijke <b>verbinding</b> (lijn). Aan het begin zijn alle muren dicht.</p>
+  <p lang="en">First the shape is divided into cells. Each cell is a <b>node</b> (dot); each wall between two neighbouring cells is a possible <b>connection</b> (line). At the start every wall is closed.</p>
+  <div class="figs">
+    <figure><svg id="g1"></svg><figcaption lang="nl"><b>Vierkant:</b> een gewoon rooster, elk vakje heeft tot 4 buren.</figcaption><figcaption lang="en"><b>Square:</b> an ordinary grid, each cell has up to 4 neighbours.</figcaption></figure>
+    <figure><svg id="g2"></svg><figcaption lang="nl"><b>Cirkel:</b> ringen rond één middenvakje. Naar buiten toe wordt een ring in twee keer zoveel vakjes verdeeld zodra die anders te breed worden, zodat ze ongeveer vierkant blijven.</figcaption><figcaption lang="en"><b>Circle:</b> rings around one centre cell. Going outward, a ring is split into twice as many cells once they would get too wide, so they stay roughly square.</figcaption></figure>
+    <figure><svg id="g3"></svg><figcaption lang="nl"><b>Zeshoek:</b> een honingraat, elk vakje heeft tot 6 buren.</figcaption><figcaption lang="en"><b>Hexagon:</b> a honeycomb, each cell has up to 6 neighbours.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="s2"><div class="w">
+  <h2><i>2</i><span lang="nl">Gangen uithakken: “growing tree”</span><span lang="en">Carving corridors: “growing tree”</span></h2>
+  <div class="demo">
+    <div>
+      <ol class="steps" lang="nl">
+        <li>Begin bij het startvakje, markeer het als bezocht en zet het op een lijst van <b>actieve</b> vakjes.</li>
+        <li>Kies een vakje uit die lijst.</li>
+        <li>Heeft het onbezochte buren? Kies er willekeurig één, <b>sla de muur ertussen weg</b>, markeer de buur als bezocht en zet hem op de lijst.</li>
+        <li>Heeft het geen onbezochte buren meer? Dan is het klaar: haal het van de lijst.</li>
+        <li>Herhaal tot de lijst leeg is.</li>
+      </ol>
+      <ol class="steps" lang="en">
+        <li>Start at the entrance cell, mark it visited and put it on a list of <b>active</b> cells.</li>
+        <li>Pick a cell from that list.</li>
+        <li>Does it have unvisited neighbours? Choose one at random, <b>knock down the wall</b> between them, mark the neighbour visited and add it to the list.</li>
+        <li>No unvisited neighbours left? Then it is finished: remove it from the list.</li>
+        <li>Repeat until the list is empty.</li>
+      </ol>
+      <p lang="nl">Probeer het zelf: klik op <b>Stap</b> om één stap te zien, of op <b>Afspelen</b>.</p>
+      <p lang="en">Try it yourself: click <b>Step</b> to see one step, or <b>Play</b>.</p>
+      <div class="key">
+        <span><i style="background:#fff"></i><span lang="nl">onbezocht</span><span lang="en">unvisited</span></span>
+        <span><i style="background:#ffe08a"></i><span lang="nl">actief (op de lijst)</span><span lang="en">active (on the list)</span></span>
+        <span><i style="background:#cfe0f3"></i><span lang="nl">klaar</span><span lang="en">finished</span></span>
+        <span><i style="background:#fff;border:3px solid var(--red)"></i><span lang="nl">gekozen vakje</span><span lang="en">chosen cell</span></span>
+      </div>
+    </div>
+    <div>
+      <figure><svg id="dm"></svg></figure>
+      <div class="ctl">
+        <button class="p" id="dStep"><span lang="nl">Stap</span><span lang="en">Step</span></button>
+        <button id="dPlay"><span lang="nl">Afspelen</span><span lang="en">Play</span></button>
+        <button id="dReset"><span lang="nl">Opnieuw</span><span lang="en">Reset</span></button>
+        <select id="dStyle" aria-label="Stijl / Style">
+          <option value="1" lang="nl">Kies steeds het nieuwste</option><option value="1" lang="en">Always pick the newest</option>
+          <option value="0.6" lang="nl" selected>Gemengd</option><option value="0.6" lang="en">Mixed</option>
+          <option value="0" lang="nl">Kies steeds willekeurig</option><option value="0" lang="en">Always pick at random</option>
+        </select>
+      </div>
+      <p class="stat"><span lang="nl">Weggeslagen muren:</span><span lang="en">Walls knocked down:</span> <b id="dOpen">0</b> / <b id="dMax">0</b> &nbsp;·&nbsp; <span lang="nl">Actieve lijst:</span><span lang="en">Active list:</span> <b id="dAct">0</b></p>
+      <div class="log" id="dLog"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="s3"><div class="w">
+  <h2><i>3</i><span lang="nl">Drie soorten gangen</span><span lang="en">Three corridor styles</span></h2>
+  <p lang="nl">Het enige verschil tussen de drie stijlen in de generator is <b>welk vakje je in stap 2 kiest</b>. Hieronder drie labyrinten van dezelfde grootte, met dezelfde code.</p>
+  <p lang="en">The only difference between the generator's three styles is <b>which cell you pick in step 2</b>. Below are three mazes of the same size, with the same code.</p>
+  <div class="figs">
+    <figure><svg id="s3a"></svg><figcaption lang="nl"><b>Lange kronkelgangen</b>: altijd het nieuwste vakje. Dit is in feite diepte-eerst zoeken met terugspoelen: lange slingerende gangen, weinig zijtakken.</figcaption><figcaption lang="en"><b>Long winding corridors</b>: always the newest cell. This is effectively depth-first search with backtracking: long winding paths, few side branches.</figcaption></figure>
+    <figure><svg id="s3b"></svg><figcaption lang="nl"><b>Gemengd</b>: met kans 0,6 het nieuwste, anders een willekeurig vakje. Iets ertussenin.</figcaption><figcaption lang="en"><b>Mixed</b>: the newest cell with probability 0.6, otherwise a random one. Somewhere in between.</figcaption></figure>
+    <figure><svg id="s3c"></svg><figcaption lang="nl"><b>Veel korte zijpaden</b>: altijd een willekeurig vakje. Dit gedraagt zich als het algoritme van Prim: overal korte doodlopende gangetjes.</figcaption><figcaption lang="en"><b>Many short side paths</b>: always a random cell. This behaves like Prim's algorithm: short dead ends branching off everywhere.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="s4"><div class="w">
+  <h2><i>4</i><span lang="nl">Een boom heeft precies één route</span><span lang="en">A tree has exactly one route</span></h2>
+  <p lang="nl">Elk vakje wordt precies één keer bezocht, en elke weggeslagen muur koppelt een <b>nieuw</b> vakje aan het netwerk. Bij <i>n</i> vakjes krijg je dus precies <i>n</i>&nbsp;−&nbsp;1 openingen en nooit een lus: een <b>opspannende boom</b>. In een boom is er tussen twee punten altijd precies één pad. De oplossing wordt gevonden met <b>breedte-eerst zoeken</b> vanaf de start; omdat er maar één pad is, vindt het zoeken gewoon <i>het</i> pad.</p>
+  <p lang="en">Every cell is visited exactly once, and every wall knocked down connects a <b>new</b> cell to the network. With <i>n</i> cells you therefore get exactly <i>n</i>&nbsp;−&nbsp;1 openings and never a loop: a <b>spanning tree</b>. In a tree there is always exactly one path between two points. The solution is found with <b>breadth-first search</b> from the start; since there is only one path, the search simply finds <i>the</i> path.</p>
+  <div class="figs">
+    <figure><svg id="t1"></svg><figcaption lang="nl"><b>Het labyrint</b> met de oplossing in rood.</figcaption><figcaption lang="en"><b>The maze</b> with the solution in red.</figcaption></figure>
+    <figure><svg id="t2"></svg><figcaption lang="nl"><b>Dezelfde gangen als boom getekend</b>: lijnen tussen de middens van verbonden vakjes. Geen enkele lus, en de rode route is de enige weg.</figcaption><figcaption lang="en"><b>The same corridors drawn as a tree</b>: lines between the centres of connected cells. Not a single loop, and the red route is the only way through.</figcaption></figure>
+  </div>
+  <div class="box">
+    <p lang="nl"><b>Voor constructeurs:</b> een perfect labyrint is te vergelijken met een statisch bepaald vakwerk zonder gesloten mazen. Haal één staaf weg en het valt uit elkaar (een deel van het labyrint wordt onbereikbaar); voeg er één toe en er ontstaat een lus (twee routes).</p>
+    <p lang="en"><b>For structural engineers:</b> a perfect maze is comparable to a statically determinate truss with no closed loops. Remove one member and it falls apart (part of the maze becomes unreachable); add one and a loop appears (two routes).</p>
+  </div>
+</div></section>
+
+<section id="s5"><div class="w">
+  <h2><i>5</i><span lang="nl">Moeilijkheid = aantal vakjes</span><span lang="en">Difficulty = number of cells</span></h2>
+  <p lang="nl">Het niveau (1 tot 10) bepaalt alleen <b>hoeveel vakjes</b> er zijn: een vierkant loopt van 5×5 tot 40×40, een cirkel van 4 tot 28 ringen. Meer vakjes betekent een langere route en meer doodlopende gangen. Bij de cirkel is de route altijd het kortst, omdat je naar het midden gaat (minstens zoveel stappen als er ringen zijn). Daarom voelt de cirkel op hetzelfde niveau makkelijker.</p>
+  <p lang="en">The level (1 to 10) only sets <b>how many cells</b> there are: a square runs from 5×5 to 40×40, a circle from 4 to 28 rings. More cells means a longer route and more dead ends. The route is always shortest for the circle, because you head to the centre (at least as many steps as there are rings). That is why the circle feels easier at the same level.</p>
+  <div class="figs">
+    <figure><svg id="d1"></svg><figcaption><span lang="nl">Niveau</span><span lang="en">Level</span> 2 · <span id="d1s"></span></figcaption></figure>
+    <figure><svg id="d2"></svg><figcaption><span lang="nl">Niveau</span><span lang="en">Level</span> 5 · <span id="d2s"></span></figcaption></figure>
+    <figure><svg id="d3"></svg><figcaption><span lang="nl">Niveau</span><span lang="en">Level</span> 8 · <span id="d3s"></span></figcaption></figure>
+  </div>
+</div></section>
+
+<section id="s6"><div class="w">
+  <h2><i>6</i><span lang="nl">Toeval dat je kunt herhalen</span><span lang="en">Randomness you can repeat</span></h2>
+  <p lang="nl">De toevalskeuzes komen niet van de gewone toevalsgenerator van de browser, maar van een kleine <b>pseudo-toevalsgenerator</b> (mulberry32). Die start vanuit een getal dat berekend wordt uit de code, de vorm, het niveau en de stijl. Dezelfde invoer geeft dus altijd dezelfde reeks “toevallige” keuzes, en daarmee hetzelfde labyrint. Zo kun je een oud labyrint, of het oplossingsblad, opnieuw maken met de code onderaan het blad.</p>
+  <p lang="en">The random choices do not come from the browser's ordinary random generator, but from a small <b>pseudo-random generator</b> (mulberry32). It starts from a number calculated from the code, the shape, the level and the style. The same input therefore always gives the same sequence of “random” choices, and so the same maze. That is how you can recreate an old maze, or its solution sheet, from the code at the bottom of the sheet.</p>
+  <div class="seedrow"><label for="sd"><span lang="nl">Probeer een code:</span><span lang="en">Try a code:</span></label><input id="sd" maxlength="12" value="ROEL" spellcheck="false"></div>
+  <div class="figs">
+    <figure><svg id="r1"></svg><figcaption><span lang="nl">Code</span><span lang="en">Code</span> <b class="sdv"></b></figcaption></figure>
+    <figure><svg id="r2"></svg><figcaption lang="nl">Nog eens met code <b class="sdv"></b>: precies hetzelfde.</figcaption><figcaption lang="en">Again with code <b class="sdv"></b>: exactly the same.</figcaption></figure>
+    <figure><svg id="r3"></svg><figcaption lang="nl">Code <b class="sdv2"></b>: één teken anders, een heel ander labyrint.</figcaption><figcaption lang="en">Code <b class="sdv2"></b>: one character different, a completely different maze.</figcaption></figure>
+  </div>
+  <p style="margin-top:24px"><a href="./" lang="nl">&rarr; Zelf een labyrint maken</a><a href="./" lang="en">&rarr; Make your own maze</a></p>
+</div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---- taal / language ---- */
+let lang='nl';try{lang=localStorage.getItem('labyrint-lang')||((navigator.language||'nl').toLowerCase().startsWith('nl')?'nl':'en')}catch(e){}
+function setLang(l){lang=l;document.documentElement.dataset.l=l;document.documentElement.lang=l;$('bNl').setAttribute('aria-pressed',l==='nl');$('bEn').setAttribute('aria-pressed',l==='en');
+  const sel=$('dStyle'),v=sel.value;[...sel.options].forEach(o=>{o.hidden=o.lang!==l});const o=[...sel.options].find(o=>o.lang===l&&o.value===v);if(o)o.selected=true;
+  try{localStorage.setItem('labyrint-lang',l)}catch(e){};if(typeof dmLog==='function')dmLog()}
+$('bNl').onclick=()=>setLang('nl');$('bEn').onclick=()=>setLang('en');
+
+/* ---- same core as the generator ---- */
+const PAD=9,f=n=>+n.toFixed(2);
+function hash(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const mk=n=>Array.from({length:n},()=>({nb:[],ln:new Set()}));
+function carve(C,rnd,p,s0){const v=new Uint8Array(C.length),act=[s0];v[s0]=1;
+  while(act.length){const k=rnd()<p?act.length-1:Math.floor(rnd()*act.length),c=act[k];const o=C[c].nb.filter(j=>!v[j]);
+    if(!o.length){act.splice(k,1);continue}const j=o[Math.floor(rnd()*o.length)];C[c].ln.add(j);C[j].ln.add(c);v[j]=1;act.push(j)}}
+function solve(C,a,b){const pr=new Int32Array(C.length).fill(-1);pr[a]=a;const q=[a];
+  for(let h=0;h<q.length;h++){const c=q[h];if(c===b)break;for(const j of C[c].ln)if(pr[j]<0){pr[j]=c;q.push(j)}}
+  const p=[b];while(p[p.length-1]!==a)p.push(pr[p[p.length-1]]);return p.reverse()}
+function grid(cols,rows,W){
+  const s=W/cols,P=PAD,H=rows*s,C=mk(cols*rows),id=(r,c)=>r*cols+c,X=c=>P+c*s,Y=r=>P+r*s;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=id(r,c);
+    if(r)C[i].nb.push(id(r-1,c));if(r<rows-1)C[i].nb.push(id(r+1,c));if(c)C[i].nb.push(id(r,c-1));if(c<cols-1)C[i].nb.push(id(r,c+1))}
+  const start=0,goal=id(rows-1,cols-1),ctr=i=>[X(i%cols)+s/2,Y(Math.floor(i/cols))+s/2];
+  return{C,start,goal,cell:s,w:W+2*P,h:H+2*P,ctr,
+    rect:i=>[X(i%cols),Y(Math.floor(i/cols)),s,s],
+    walls(){let d=`M${f(X(1))} ${f(Y(0))}H${f(X(cols))}V${f(Y(rows))}M${f(X(cols-1))} ${f(Y(rows))}H${f(X(0))}V${f(Y(0))}`;
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=id(r,c);
+        if(c<cols-1&&!C[i].ln.has(i+1))d+=`M${f(X(c+1))} ${f(Y(r))}V${f(Y(r+1))}`;
+        if(r<rows-1&&!C[i].ln.has(i+cols))d+=`M${f(X(c))} ${f(Y(r+1))}H${f(X(c+1))}`}return d},
+    sol(p){const[a]=ctr(start),[b]=ctr(goal);let d=`M${f(a)} ${f(P-1.5)}`;for(const i of p){const[x,y]=ctr(i);d+=`L${f(x)} ${f(y)}`}return d+`L${f(b)} ${f(P+H+1.5)}`}};
+}
+function polar(R,W){
+  const h=W/2/R,P=PAD,cx=P+W/2,cy=P+W/2,cnt=[1],o0=[0];
+  for(let r=1;r<R;r++){const pv=cnt[r-1];cnt.push(pv*Math.max(1,Math.round(2*Math.PI*r/pv)))}
+  for(let r=1;r<R;r++)o0.push(o0[r-1]+cnt[r-1]);
+  const N=o0[R-1]+cnt[R-1],C=mk(N),id=(r,c)=>o0[r]+((c%cnt[r])+cnt[r])%cnt[r];
+  const ring=new Int32Array(N),pos=new Int32Array(N);
+  for(let r=0;r<R;r++)for(let c=0;c<cnt[r];c++){const i=id(r,c);ring[i]=r;pos[i]=c}
+  const add=(a,b)=>{C[a].nb.push(b);C[b].nb.push(a)};
+  for(let r=1;r<R;r++){const k=cnt[r]/cnt[r-1];for(let c=0;c<cnt[r];c++){add(id(r,c),id(r,c+1));add(id(r,c),id(r-1,Math.floor(c/k)))}}
+  const M=cnt[R-1],off=-Math.PI/M,T=r=>2*Math.PI/cnt[r];
+  const pt=(rad,a)=>[cx+rad*Math.sin(a),cy-rad*Math.cos(a)],P2=q=>`${f(q[0])} ${f(q[1])}`;
+  const arc=(rad,a1,a2)=>`M${P2(pt(rad,a1))}A${f(rad)} ${f(rad)} 0 0 1 ${P2(pt(rad,a2))}`;
+  const rad=i=>ring[i]?(ring[i]+.5)*h:0,ang=i=>ring[i]?off+(pos[i]+.5)*T(ring[i]):0;
+  return{C,start:id(R-1,0),goal:0,cell:h,w:W+2*P,h:W+2*P,ctr:i=>pt(rad(i),ang(i)),
+    walls(){let d='';for(let r=1;r<R;r++){const k=cnt[r]/cnt[r-1];for(let c=0;c<cnt[r];c++){const i=id(r,c),a1=off+c*T(r),a2=a1+T(r);
+        if(!C[i].ln.has(id(r-1,Math.floor(c/k))))d+=arc(r*h,a1,a2);if(!C[i].ln.has(id(r,c+1)))d+=`M${P2(pt(r*h,a2))}L${P2(pt((r+1)*h,a2))}`}}
+      for(let c=1;c<M;c++)d+=arc(R*h,off+c*T(R-1),off+(c+1)*T(R-1));return d}};
+}
+function hex(N,W){
+  const r3=Math.sqrt(3),s=W/(r3*(2*N+1)),P=PAD,H=3*N*s+2*s,ox=P+W/2,oy=P+1.5*N*s+s;
+  const key=(q,r)=>q+','+r,Mp=new Map(),Q=[],Rr=[];
+  for(let r=-N;r<=N;r++)for(let q=Math.max(-N,-N-r);q<=Math.min(N,N-r);q++){Mp.set(key(q,r),Q.length);Q.push(q);Rr.push(r)}
+  const n=Q.length,C=mk(n),D=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],nbr=(i,d)=>Mp.get(key(Q[i]+D[d][0],Rr[i]+D[d][1]));
+  for(let i=0;i<n;i++)for(let d=0;d<3;d++){const j=nbr(i,d);if(j!==undefined){C[i].nb.push(j);C[j].nb.push(i)}}
+  const cx=i=>ox+s*r3*(Q[i]+Rr[i]/2),cy=i=>oy+1.5*s*Rr[i],cor=(i,k)=>{const a=Math.PI/180*(60*k-30);return`${f(cx(i)+s*Math.cos(a))} ${f(cy(i)+s*Math.sin(a))}`};
+  const start=Mp.get(key(0,-N)),goal=Mp.get(key(0,N));
+  return{C,start,goal,cell:s*r3,w:W+2*P,h:H+2*P,ctr:i=>[cx(i),cy(i)],
+    walls(){let d='';for(let i=0;i<n;i++)for(let d6=0;d6<6;d6++){const j=nbr(i,d6);
+        const draw=j!==undefined?(d6<3&&!C[i].ln.has(j)):!((i===start&&d6===4)||(i===goal&&d6===1));if(draw)d+=`M${cor(i,d6)}L${cor(i,(d6+1)%6)}`}return d}};
+}
+
+/* ---- drawing helpers ---- */
+const INK='#10131a',RED='#c1121f',BLUE='#0b3f6e';
+function svgSet(id,m,inner){const s=$(id);s.setAttribute('viewBox',`0 0 ${f(m.w)} ${f(m.h)}`);s.setAttribute('role','img');s.innerHTML=inner}
+const wallPath=(m,sw)=>`<path d="${m.walls()}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+function graphEdges(m,useLinks){let d='';m.C.forEach((c,i)=>{(useLinks?[...c.ln]:c.nb).forEach(j=>{if(j>i){const a=m.ctr(i),b=m.ctr(j);d+=`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`}})});return d}
+function dots(m,r,fill){return m.C.map((c,i)=>{const[x,y]=m.ctr(i);return`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${fill}"/>`}).join('')}
+function maze(kind,size,seed,p){const m=kind==='square'?grid(size,size,180):kind==='circle'?polar(size,180):hex(size,180);carve(m.C,rng(hash(seed)),p,m.start);return m}
+
+/* 1: graphs */
+[['g1',grid(5,5,180)],['g2',polar(4,180)],['g3',hex(2,180)]].forEach(([id,m])=>{
+  svgSet(id,m,`<path d="${m.walls()}" fill="none" stroke="#b7bfcc" stroke-width="1.2" stroke-linecap="round"/><path d="${graphEdges(m,false)}" stroke="${BLUE}" stroke-width="1.6" opacity=".75"/>${dots(m,3.2,BLUE)}`)});
+
+/* 2: step demo */
+let D,dTimer=null,last=null;
+function dmInit(){clearInterval(dTimer);dTimer=null;const m=grid(7,7,180);D={m,v:new Uint8Array(49),act:[0],done:new Uint8Array(49),rnd:rng(hash('demo'+Date.now())),p:+$('dStyle').value,opened:0,ev:'start'};D.v[0]=1;last={c:0};dmDraw();dmLog()}
+function dmStep(){if(!D.act.length)return false;const{m,v,act,rnd,p}=D;const k=rnd()<p?act.length-1:Math.floor(rnd()*act.length),c=act[k];const o=m.C[c].nb.filter(j=>!v[j]);
+  if(!o.length){act.splice(k,1);D.done[c]=1;last={c,ev:'done'}}else{const j=o[Math.floor(rnd()*o.length)];m.C[c].ln.add(j);m.C[j].ln.add(c);v[j]=1;act.push(j);D.opened++;last={c,j,ev:'open'}}
+  dmDraw();dmLog();return true}
+function dmDraw(){const{m,v,act,done}=D,A=new Set(act);let r='';
+  m.C.forEach((c,i)=>{const[x,y,w,h]=m.rect(i);const fill=done[i]?'#cfe0f3':A.has(i)?'#ffe08a':v[i]?'#ffe08a':'#fff';r+=`<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fill}"/>`});
+  let mark='';if(last&&last.c!==undefined){const[x,y,w,h]=m.rect(last.c);mark+=`<rect x="${f(x+2)}" y="${f(y+2)}" width="${f(w-4)}" height="${f(h-4)}" fill="none" stroke="${RED}" stroke-width="3" rx="2"/>`;
+    if(last.ev==='open'){const a=m.ctr(last.c),b=m.ctr(last.j);mark+=`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}" stroke="${RED}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="4" fill="${RED}"/>`}}
+  svgSet('dm',m,r+wallPath(m,1.6)+mark);$('dOpen').textContent=D.opened;$('dMax').textContent=m.C.length-1;$('dAct').textContent=D.act.length}
+function dmLog(){if(!D)return;const t={nl:{start:'Het startvakje (linksboven) staat als enige op de lijst.',open:'Het gekozen vakje heeft onbezochte buren: de muur naar één ervan wordt weggeslagen en die buur komt op de lijst.',done:'Het gekozen vakje heeft geen onbezochte buren meer: het gaat van de lijst af.',end:'De lijst is leeg: alle 49 vakjes zijn verbonden met precies 48 openingen. Klaar!'},
+  en:{start:'The start cell (top left) is the only cell on the list.',open:'The chosen cell has unvisited neighbours: the wall to one of them is knocked down and that neighbour joins the list.',done:'The chosen cell has no unvisited neighbours left: it is taken off the list.',end:'The list is empty: all 49 cells are connected by exactly 48 openings. Done!'}}[lang];
+  $('dLog').textContent=!D.act.length?t.end:t[last&&last.ev||'start']}
+$('dStep').onclick=()=>{clearInterval(dTimer);dTimer=null;dmStep()};
+$('dPlay').onclick=()=>{if(dTimer){clearInterval(dTimer);dTimer=null;return}if(!D.act.length)dmInit();dTimer=setInterval(()=>{if(!dmStep()){clearInterval(dTimer);dTimer=null}},120)};
+$('dReset').onclick=dmInit;$('dStyle').onchange=dmInit;
+
+/* 3: styles */
+[['s3a',1],['s3b',.6],['s3c',0]].forEach(([id,p])=>{const m=maze('square',14,'STIJL',p);svgSet(id,m,wallPath(m,.9))});
+
+/* 4: tree */
+{const m=maze('square',9,'PAD',.6),p=solve(m.C,m.start,m.goal);
+ svgSet('t1',m,`<path d="${m.sol(p)}" fill="none" stroke="${RED}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`+wallPath(m,1.1));
+ let route='';for(let k=1;k<p.length;k++){const a=m.ctr(p[k-1]),b=m.ctr(p[k]);route+=`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`}
+ svgSet('t2',m,`<path d="${m.walls()}" fill="none" stroke="#e1e5ec" stroke-width="1"/><path d="${graphEdges(m,true)}" stroke="${BLUE}" stroke-width="2" stroke-linecap="round"/><path d="${route}" stroke="${RED}" stroke-width="3.2" stroke-linecap="round"/>${dots(m,2.6,BLUE)}`)}
+
+/* 5: difficulty */
+[['d1',2],['d2',5],['d3',8]].forEach(([id,lvl])=>{const t=(lvl-1)/9,n=Math.round(5+t*35),m=maze('square',n,'NIVEAU'+lvl,.6),p=solve(m.C,m.start,m.goal);
+  svgSet(id,m,wallPath(m,Math.min(.9,Math.max(.3,m.cell*.11))));$(id+'s').innerHTML=`${n} × ${n} · <span lang="nl">route van ${p.length} stappen</span><span lang="en">route of ${p.length} steps</span>`});
+
+/* 6: seeds */
+function seeds(){let c=($('sd').value.trim()||'ROEL').toUpperCase();const last=c.slice(-1),alt=c.slice(0,-1)+(last==='A'?'B':String.fromCharCode(last.charCodeAt(0)+1));
+  [['r1',c],['r2',c],['r3',alt]].forEach(([id,s])=>{const m=maze('circle',9,[s,'circle',3,'mix'].join('|'),.6);svgSet(id,m,wallPath(m,.9)+`<circle cx="${f(m.w/2)}" cy="${f(m.h/2)}" r="${f(m.cell*.38)}" fill="${INK}"/>`)});
+  document.querySelectorAll('.sdv').forEach(e=>e.textContent=c);document.querySelectorAll('.sdv2').forEach(e=>e.textContent=alt)}
+$('sd').addEventListener('input',seeds);
+
+dmInit();seeds();setLang(lang);
+}
+</script>
+<a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+</body>
+</html>
