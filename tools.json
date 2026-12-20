@@ -38,7 +38,7 @@
     "folder": "concave-facade-focusing",
     "title": "Concave facade sun focusing",
     "category": "Parametric design",
-    "description": "How a concave glass facade focuses reflected sunlight into a hot spot near R/2. 2D ray tracing of a circular-arc facade: change radius, arc angle, flat panels, sun position, reflectance and surface errors, and read the concentration factor and irradiance. With the Amsterdam UMC case and a timelapse.",
+    "description": "How a concave glass facade focuses reflected sunlight into a hot spot near R/2. 2D ray tracing of a circular, elliptical, parabolic or hyperbolic facade: change radius, shape, flat panels, glass heights, sun position, reflectance and surface errors, and read the concentration factor and irradiance. With an explanation page for colleagues, the Amsterdam UMC case and a timelapse.",
     "context": "Research explainer · solar reflections from curved facades (with E. Brembilla and S. G. Nugraha)"
   },
   {
