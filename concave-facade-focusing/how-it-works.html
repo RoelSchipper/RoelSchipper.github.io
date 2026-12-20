@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does it work? Concave facade sun focusing</title>
+<meta name="claude:search" content="Technical explanation of the concave facade sun focusing demo: mirror law, reduction of an extruded facade to a 2D plan trace, conic facade shapes (circle, ellipse, parabola, hyperbola), sun disc, Schlick reflectance, slope error, height cut-off, interreflections, concentration factor, numerical checks, limitations, and a comparison of the browser tracer with Grasshopper/Python and Radiance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1015);--ink:light-dark(#14161a,#e9ecf1);--mute:light-dark(#5b616b,#9aa3ae);--line:light-dark(#dfe3e8,#262c35);--zone:light-dark(#f3f5f8,#151a21);--sun:#ff6a13;--glass:#5bb8d4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px)}
+h2{font-size:clamp(22px,2.4vw,28px);margin:44px 0 12px}
+h3{font-size:18px;margin:26px 0 8px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:820px;margin:0 auto}
+.lead{color:var(--mute);font-size:18px;margin:12px 0 0}
+p{margin:10px 0}
+ul,ol{padding-left:1.3em}li{margin-bottom:6px}
+a{color:inherit}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);text-decoration:none;font-weight:500;margin-top:16px}.back:hover{border-color:var(--sun)}
+.eq{background:var(--zone);border-radius:8px;padding:12px 16px;margin:12px 0;font:500 18px/1.5 "Cambria Math","STIX Two Math","Times New Roman",serif;overflow-x:auto;white-space:nowrap}
+.eq small{font:14px Inter,sans-serif;color:var(--mute);margin-left:12px;white-space:normal}
+var,.m{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-style:italic}
+b.v{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif}
+.note{background:var(--zone);border-left:4px solid var(--sun);border-radius:6px;padding:10px 14px;margin:14px 0;font-size:16px}
+.tbl{overflow-x:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-family:"Space Grotesk",sans-serif;font-weight:600}
+thead th{border-bottom:2px solid var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+figure{margin:16px 0}figure svg{display:block;width:100%;height:auto;max-width:560px}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+nav.toc{background:var(--zone);border-radius:10px;padding:12px 18px;margin-top:22px;font-size:15px}
+nav.toc ol{margin:6px 0 0;columns:2;column-gap:28px}@media(max-width:600px){nav.toc ol{columns:1}}
+footer{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>How does the sun-focusing demo work?</h1>
+<p class="lead">The physics behind the <a href="./">concave facade sun focusing</a> demo, the assumptions it makes, where it stops being reliable, and how it relates to the Grasshopper/Python research model and to Radiance. Written for colleagues who want to judge the numbers.</p>
+<a class="back" href="./">← Back to the demo</a>
+<nav class="toc" aria-label="Contents"><b>Contents</b><ol>
+<li><a href="#mirror">Mirror law and the 2D reduction</a></li>
+<li><a href="#shapes">Facade shapes: circle to hyperbola</a></li>
+<li><a href="#sun">Sun disc, reflectance and surface errors</a></li>
+<li><a href="#height">Facade height and interreflections</a></li>
+<li><a href="#conc">Concentration factor and sampling</a></li>
+<li><a href="#checks">Numerical checks</a></li>
+<li><a href="#limits">Limitations</a></li>
+<li><a href="#compare">Browser vs Grasshopper vs Radiance</a></li>
+<li><a href="#which">Which tool for which question</a></li>
+</ol></nav>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+
+<h2 id="mirror">1. Mirror law and the 2D reduction</h2>
+<p>All three tools (this page, Grasshopper/Python and Radiance) rest on the same law. A ray with unit direction <b class="v">d</b> hits a surface with unit normal <b class="v">n</b> and leaves in the direction</p>
+<div class="eq"><b class="v">r</b> = <b class="v">d</b> − 2(<b class="v">d</b>·<b class="v">n</b>) <b class="v">n</b></div>
+<p>The tools differ in how they describe the surface, the sun and the material, and how many rays they can afford, not in this step.</p>
+<p>The demo treats the facade as a vertical extrusion: the plan curve is the same at every height. Its normal is then horizontal, <var>n<sub>z</sub></var> = 0, so the reflection leaves the vertical component of the ray unchanged (<var>r<sub>z</sub></var> = <var>d<sub>z</sub></var>) and only mirrors its horizontal part. Because the mirror law is linear in <b class="v">d</b>, the horizontal part reflects exactly as in a 2D mirror. Two consequences:</p>
+<ul>
+<li>A sun ray at altitude <var>h</var> leaves the facade at the same altitude <var>h</var>, now descending. Its plan path follows the 2D mirror law for the sun azimuth.</li>
+<li>For an infinitely high extruded facade the 3D problem reduces <em>exactly</em> to a 2D plan trace. The finite height is handled afterwards with a cut-off (section 4).</li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 210" role="img" aria-label="Sketch of a concave mirror in plan with incident sun ray d, surface normal n and reflected ray r, converging near R/2">
+<path d="M70 40 Q280 260 490 40" fill="none" stroke="var(--glass)" stroke-width="6"/>
+<g stroke="var(--sun)" stroke-width="2" fill="none"><line x1="200" y1="0" x2="200" y2="134"/><line x1="200" y1="134" x2="276" y2="54"/></g>
+<polygon points="200,124 195,110 205,110" fill="var(--sun)"/><polygon points="276,54 270,67.6 262.8,60.8" fill="var(--sun)"/>
+<line x1="200" y1="134" x2="224" y2="74" stroke="var(--ink)" stroke-width="2"/><polygon points="224,74 224.1,87 214.9,83.2" fill="var(--ink)"/>
+<text x="206" y="22" font-size="16" fill="var(--sun)" font-weight="600">d</text><text x="229" y="80" font-size="16" fill="var(--ink)" font-weight="600">n</text><text x="281" y="54" font-size="16" fill="var(--sun)" font-weight="600">r</text>
+<text x="330" y="190" font-size="14" fill="var(--mute)">concave facade (plan)</text>
+</svg>
+<figcaption>Mirror law in plan. The reflected ray <b>r</b> makes the same angle with the normal <b>n</b> as the incident ray <b>d</b>. (In the demo the sun comes from the bottom of the plan.)</figcaption>
+</figure>
+
+<h2 id="shapes">2. Facade shapes: circle to hyperbola</h2>
+<p>The plan curve is a conic section with its vertex on the facade axis. With <var>s</var> the depth measured from the vertex towards the concave side and <var>x</var> the distance from the axis:</p>
+<div class="eq"><var>x</var>² = 2<var>R s</var> − (1 − <var>e</var>²) <var>s</var>²<small>R = radius of curvature at the vertex, e = eccentricity</small></div>
+<ul>
+<li><var>e</var> = 0: circle of radius <var>R</var> (the original demo).</li>
+<li>0 &lt; <var>e</var> &lt; 1: ellipse, flatter towards the edges than the circle.</li>
+<li><var>e</var> = 1: parabola <var>s</var> = <var>x</var>²/(2<var>R</var>), with focus at <var>f</var> = <var>R</var>/2.</li>
+<li><var>e</var> &gt; 1: hyperbola, flatter still.</li>
+</ul>
+<p>All shapes share the vertex radius <var>R</var>, so near the axis they are the same mirror with the same paraxial focus at <var>R</var>/2 from the vertex. The demo places the points at <var>x</var> = <var>R</var> sin <var>t</var> with −Φ/2 ≤ <var>t</var> ≤ Φ/2. Every shape therefore has the chord width 2<var>R</var> sin(Φ/2) of the circular arc and intercepts the same amount of sunlight when the sun is on the axis. The curve is stored as 360 straight segments for the intersection test. The reflection uses the exact conic normal at the hit point, (−<var>x</var>, <var>R</var> − (1 − <var>e</var>²)<var>s</var>) normalised, so the polygon only shifts the hit point by the chord sag, about 2·10<sup>−6</sup> <var>R</var>.</p>
+<h3>Spherical aberration of the circle</h3>
+<p>A ray parallel to the axis that hits a circle at incidence angle θ (with sin θ = <var>x</var>/<var>R</var>) crosses the axis at</p>
+<div class="eq"><var>s</var><sub>cross</sub> = <var>R</var> (1 − 1/(2 cos θ))<small>from the vertex; → R/2 for small θ</small></div>
+<p>For a quarter circle (Φ = 90°, edge θ = 45°) the crossings spread from 0.29 <var>R</var> to 0.50 <var>R</var>. This smearing is what keeps a wide circular facade from forming a point focus: the energy is spread along a caustic curve instead. An ellipse aberrates less, a parabola not at all, and a hyperbola over-corrects (its edge rays cross beyond <var>R</var>/2).</p>
+<h3>Off-axis sun: coma</h3>
+<p>A circle has no preferred axis: when the sun moves, the whole pattern rotates about the centre and stays the same as long as the sun shines into the arc. A parabola only focuses perfectly for rays parallel to its axis. Off axis the image of the sun becomes a comet-shaped smear (coma), and the peak drops fast. Traced with the sun disc, ρ = 1, Φ = 90°:</p>
+<div class="tbl"><table>
+<thead><tr><th>Sun off axis</th><th class="num">0°</th><th class="num">2°</th><th class="num">5°</th><th class="num">10°</th><th class="num">20°</th><th class="num">30°</th></tr></thead>
+<tbody><tr><td>Circle, peak C</td><td class="num">107</td><td class="num">112</td><td class="num">108</td><td class="num">109</td><td class="num">112</td><td class="num">110</td></tr>
+<tr><td>Parabola, peak C</td><td class="num">328</td><td class="num">126</td><td class="num">81</td><td class="num">58</td><td class="num">40</td><td class="num">33</td></tr></tbody>
+</table></div>
+<p>Because the sun moves through about 15° of azimuth per hour, a facade shaped as a "better" mirror is not a worse facade for the whole day. It gives a much sharper hot spot for a short period when the sun is close to its axis, and a weaker one for the rest of the day. For a facade designer that is a different risk profile, not necessarily a smaller one.</p>
+
+<h2 id="sun">3. Sun disc, reflectance and surface errors</h2>
+<h3>Sun disc</h3>
+<p>The sun is a uniform disc with an angular diameter of 0.533° (half-angle θ<sub>s</sub> = 4.65 mrad), with no limb darkening and no circumsolar light. In plan the disc is sampled with the distribution of its projection on a line, (2/π)√(1 − ξ²), and the half-angle is widened to θ<sub>s</sub>/cos <var>h</var> because a horizontal slice through the beam is stretched. Only the direct beam (DNI) is reflected.</p>
+<p>For a small mirror the focal image of the sun is a strip of half-width <var>f</var> θ<sub>s</sub>, which gives a sun-limited peak of</p>
+<div class="eq"><var>C</var><sub>peak</sub> = 2<var>a</var> / (π <var>f</var> θ<sub>s</sub>)<small>a = aperture half-width, f = R/2, uniform disc</small></div>
+<p>So even a perfect mirror has a finite peak, and that peak grows with the ratio of aperture to focal length.</p>
+<h3>Reflectance</h3>
+<p>The reflectance depends on the 3D angle of incidence θ<sub>i</sub>, with cos θ<sub>i</sub> = cos <var>h</var> · |cos θ<sub>plan</sub>|. The demo uses Schlick's approximation of the Fresnel equations:</p>
+<div class="eq">ρ(θ<sub>i</sub>) = ρ<sub>0</sub> + (1 − ρ<sub>0</sub>)(1 − cos θ<sub>i</sub>)<sup>5</sup></div>
+<p>ρ<sub>0</sub> is the reflectance at normal incidence, 0.25 for the Amsterdam UMC preset, after the MSc thesis. Schlick is exact at 0° and 90° and is a reasonable fit for a single uncoated interface. It is not the full Fresnel calculation for coated and laminated glass, and it has no spectral or polarisation dependence. You can switch it off to use a constant ρ.</p>
+<h3>Slope error</h3>
+<p>Real panels are not perfect mirrors. The demo tilts the local normal by a Gaussian angle with standard deviation σ, in plan only. A normal tilt of σ turns the reflected ray by 2σ, so at distance <var>L</var> the beam widens by about 2σ<var>L</var>. Compare this with the sun: σ = 2 mrad already gives a 4 mrad spread, close to the sun's 4.65 mrad half-angle. For a quarter circle with ρ = 1 and the sun on axis, the peak drops from 102 to 80 at σ = 2 mrad and to 54 at σ = 4 mrad. For the parabola it drops from 281 to 192 and 120. This is the main reason why the ideal model overestimates what was measured on site.</p>
+<p>The flat-panel option replaces the smooth curve by straight panels between equally spaced points on it. Each panel reflects a parallel band with the width of the panel. The bands overlap near the focus, so the peak is close to the number of overlapping panels times ρ.</p>
+
+<h3>Panel radius differs from facade radius (Amsterdam UMC)</h3>
+<p>A curved facade is built from separately bent glass units, and their radius does not have to match the radius of the facade. At Amsterdam UMC the south facade follows a radius of about 25 m (24.6 m in the MSc thesis), but the units were bent to R = 22 m, the radius of the west facade. One bending mould could then serve two facades, which saved cost and was within the supplier's tolerances (Schipper &amp; Brembilla, <i>Bouwfysica</i> 2023/1, p. 14; Nugraha 2024, pp. 84 and 102).</p>
+<p>Each unit then acts as its own small mirror with a focal length of about 11 m, set at a slightly different angle from the overall facade curve. Instead of one smooth caustic, the reflection on the ground breaks into stripes, one from each sunlit unit. Where the stripes cross, the heat was clearly noticeable (<i>Bouwfysica</i> 2023/1, p. 11). Against a model with matching radii, the thesis found the peak 23.5% higher at one moment and 13.1% lower at another (Nugraha 2024, p. 86). The article reports that the Radiance model underestimated the measured peak by 300–500 W/m² until the panel radius was corrected (p. 14). The demo uses one radius for facade and panels, so it does not show these stripes. The flat-panel option shows the related effect for flat units.</p>
+<h3>Caveat: insulating glass units are not rigid mirrors</h3>
+<p>The gas in the cavity of a double-glazing unit is sealed in. When temperature or barometric pressure differs from the conditions at manufacture, the cavity pressure changes at almost constant volume (isochoric), and both panes bend. This "pillow effect" adds a curvature in both directions, strongest in the middle of each unit (<i>Bouwfysica</i> 2023/1, p. 12; Danks &amp; Good 2016). The demo, the MSc thesis model and Radiance models with ideal geometry all ignore it (Nugraha 2024, p. 102).</p>
+<ul>
+<li><b>Higher cavity pressure</b> than outside, for example on a warm day or at low air pressure, bulges the outer pane outwards. The convex bulge spreads the reflected beam, so the focus becomes wider and weaker. This is the usual case on a sunny facade.</li>
+<li><b>Lower cavity pressure,</b> for example on a cold day or at high air pressure, dishes the outer pane inwards. That adds concave curvature and can shift or even sharpen the focus.</li>
+<li>The vertical part of the curvature also spreads the focal line in height, which a 2D plan model cannot show.</li>
+<li>Reflections from the inner surfaces, such as a coating on the cavity side, see the pane curved the other way.</li>
+</ul>
+<p>So, for the usual sunny-day condition, the ideal model overestimates the peak. That supports reading its peaks as upper bounds, but it is not a guaranteed safety margin. The size of the effect depends on pane thicknesses, cavity width, unit size and the temperature and pressure at the time. None of these are quantified for Amsterdam UMC in the sources, and estimating it needs a plate calculation for climatic loads on the actual units.</p>
+
+<h2 id="height">4. Facade height and interreflections</h2>
+<p>A reflected ray descends at the sun altitude <var>h</var>. A point at height <var>z</var> and plan distance <var>L</var> from the facade, measured along the reflected path, receives light reflected at exactly one height of the facade: <var>z</var> + <var>L</var> tan <var>h</var>. It is lit only if that height lies on the glass, which runs from <var>H</var><sub>b</sub> to <var>H</var>:</p>
+<div class="eq">(<var>H</var><sub>b</sub> − <var>z</var>) / tan <var>h</var> ≤ <var>L</var> ≤ (<var>H</var> − <var>z</var>) / tan <var>h</var></div>
+<p>For a ray that reflects more than once, the lower limit counts from the last reflection and the upper limit from the first. Within these limits the concentration at a point does not depend on the height, because every height of an extruded facade reflects the same plan pattern. The height only decides whether a point is lit at all.</p>
+<p>So the 2D focus is really a vertical focal line at the focal distance <var>d</var>. Reflected light reaches it between heights <var>H</var><sub>b</sub> − <var>d</var> tan <var>h</var> and <var>H</var> − <var>d</var> tan <var>h</var>, which gives three cases:</p>
+<ul>
+<li><b>The focus reaches the observer</b> if <var>z</var> lies in that band, so for sun altitudes between atan((<var>H</var><sub>b</sub> − <var>z</var>)/<var>d</var>) and atan((<var>H</var> − <var>z</var>)/<var>d</var>).</li>
+<li><b>In the air:</b> with a lower sun the focal line passes above the observer. The ground only gets the diverging light behind the focus, further from the facade.</li>
+<li><b>Below ground:</b> with a higher sun the rays reach the ground before they converge, so the ground gets a weaker spot closer to the facade.</li>
+</ul>
+<p>At Amsterdam UMC the curved glass starts at first-floor level and the ground floor under it is open. The project's Rhino model (2024) gives glass from 4.39 m to 10.64 m above ground, and a focal distance of about 12.2 m for the quarter circle. The focus then reaches ground level only for sun altitudes between about 20° and 41°. That window shifts with the observation height: for a pedestrian's face at 1.7 m it is about 12° to 36°. The demo's section panel shows the band and the window for the current settings.</p>
+<p>Rays that leave the facade can hit it again on the concave side. The tracer follows up to four reflections and applies ρ at each. This matters for arcs wider than about 120°. Light that reaches the back of the facade is blocked.</p>
+
+<h2 id="conc">5. Concentration factor and sampling</h2>
+<p>The demo reports the concentration</p>
+<div class="eq"><var>C</var> = <var>E</var><sub>reflected, normal to rays</sub> / DNI</div>
+<p>summed over every reflected bundle that crosses a point. That makes it an upper bound for a flat receiver, which sees each bundle at its own angle. On horizontal ground, multiply by sin <var>h</var>. Direct sun is not included, so a sunlit receiver gets up to 1 × DNI on top.</p>
+<ul>
+<li>About 1,500 ray positions across the aperture, each with 8 sun-disc and slope-error samples: roughly 12,000 rays per update.</li>
+<li>The heat map deposits ray path length on a grid of 312 × 252 cells (1/120 of the view scale), which gives the fluence per cell.</li>
+<li>The peak value is taken on receiver lines perpendicular to the sun's plan direction, in strips of <var>R</var>/1000, searched along the sun direction around the hottest grid cell.</li>
+</ul>
+<p>Without the height cut-off, every length scales with <var>R</var>, so <var>C</var> does not depend on <var>R</var>: a 5 m arc concentrates as strongly as a 50 m arc, only at a different distance.</p>
+
+<h2 id="checks">6. Numerical checks</h2>
+<p>These checks are run on the tracer code itself (Node.js, the same JavaScript as the page).</p>
+<div class="tbl"><table>
+<thead><tr><th>Check</th><th>Expected</th><th>Traced</th></tr></thead>
+<tbody>
+<tr><td>Paraxial focus, 10° arc, point sun on axis, e = 0, 0.5, 1, 1.5</td><td>0.500 R from vertex</td><td>mean 0.499 to 0.501 R</td></tr>
+<tr><td>Parabola, width 2R (Φ = 180°), point sun on axis: largest distance of any reflected ray from F</td><td>0</td><td>6·10<sup>−6</sup> R (chord sag)</td></tr>
+<tr><td>Same at building scale, R = 24.6 m, Φ = 120°</td><td>0</td><td>0.06 mm</td></tr>
+<tr><td>Circle, Φ = 90°: axis crossings of reflected rays</td><td>0.293 to 0.500 R</td><td>0.293 to 0.500 R</td></tr>
+<tr><td>Energy, e = 0, 0.7, 1, 1.8, sun on axis and 20° off axis</td><td>ρ × projected width</td><td>within 0.05%</td></tr>
+<tr><td>Sun-limited peak, 10° arc, ρ = 1 (circle and parabola)</td><td>47.7</td><td>47.4 and 47.6</td></tr>
+<tr><td>Glass 4.39–10.64 m, R = 24.6 m, ρ = 1: ground peak at h = 27.9° / 15° / 45°</td><td>focus reached / in the air / below ground</td><td>103 / 3.5 / 24</td></tr>
+<tr><td>Regression: circle against the first version of the demo</td><td>same</td><td>within 0.6% (normal now taken at the hit point on the curve)</td></tr>
+<tr><td>Solar position, Amsterdam, solar noon 21 June</td><td>h = 61.1°</td><td>61.2° (NOAA approximation)</td></tr>
+</tbody></table></div>
+<p>These checks show that the code does what the model says. They do not show that the model matches a real facade. That requires comparison with measurements (section 7, point 5).</p>
+
+<h2 id="limits">7. Limitations</h2>
+<ol>
+<li><b>2D plan with height limits, not real 3D geometry.</b> Doubly curved facades, facade edges, inclined glass and the 3D shape of the focal region (the caustic surface) are missing.</li>
+<li><b>Idealised geometry.</b> One smooth conic, or flat panels on it. No mullions, frames, openings, neighbouring buildings or terrain. No mismatch between panel radius and facade radius, and no pillow deformation of the insulating glass units (section 3).</li>
+<li><b>Simplified materials.</b> Schlick instead of full Fresnel for coated glass, the diffuse and glossy part only roughly through the slope error, and no spectral behaviour. A measured BRDF would need a real renderer.</li>
+<li><b>No climate data.</b> One sun position at a time with a user-set DNI. No DNI/DHI time series, no sky model and no annual hours of exposure.</li>
+<li><b>Not validated against the field measurements.</b> The ideal Amsterdam UMC model gives about 26 × DNI, far above the 4,834 W/m² measured on site. Surface and shape errors clearly dominate. Use the demo as a teaching and checking tool, not as evidence.</li>
+<li><b>Browser performance.</b> Fine for analytic curves and a few hundred segments. Real BIM geometry, such as the 45 MB Amsterdam UMC Rhino model, is out of reach.</li>
+</ol>
+
+<h2 id="compare">8. Browser vs Grasshopper/Python vs Radiance</h2>
+<div class="tbl"><table>
+<thead><tr><th></th><th>This demo (browser)</th><th>Grasshopper / Python</th><th>Radiance</th></tr></thead>
+<tbody>
+<tr><th>Geometry</th><td>Analytic 2D conic extruded vertically, smooth or faceted</td><td>Real 3D model from Rhino (Amsterdam UMC), parametric variants</td><td>Any 3D geometry, typically exported from Rhino</td></tr>
+<tr><th>Ray tracing</th><td>Forward from the sun, exact normals, up to 4 bounces</td><td>Specular reflection of sun rays on the real geometry (custom GHPython scripts, Nugraha 2024)</td><td>Mainly backward from the receiver; photon mapping for forward light transport</td></tr>
+<tr><th>Sun</th><td>Uniform disc 0.533°, one position</td><td>Sun positions and climate data through Ladybug Tools</td><td>Sun and sky models, climate-based annual runs</td></tr>
+<tr><th>Materials</th><td>Schlick reflectance, Gaussian slope error</td><td>Fresnel reflectance for the coated laminated glass (MSc thesis)</td><td>Physically based materials and BRDFs, glass, measured data</td></tr>
+<tr><th>Output</th><td>C = E/DNI on a plan slice, peak, profile</td><td>Hit points, irradiance on receivers, hours of exposure, linked to the design model</td><td>Irradiance, luminance, glare metrics, images</td></tr>
+<tr><th>Speed</th><td>About 50–100 ms per update, live</td><td>Slower; depends on the geometry and the number of sun positions</td><td>Minutes to hours</td></tr>
+<tr><th>Who can run it</th><td>Anyone with a browser</td><td>Rhino licence, plugins</td><td>Free, but command line and expertise</td></tr>
+<tr><th>Validation</th><td>Analytic checks only</td><td>Partially validated against the Amsterdam UMC measurements (MSc thesis)</td><td>Widely validated for daylight; check the setup for caustics</td></tr>
+</tbody></table></div>
+<div class="note">A note on Radiance and caustics. Standard Radiance traces backwards from the point of view. That handles light reflected via a flat mirror, but a concentrated hot spot formed by a <em>curved</em> specular surface is hard to find by backward sampling and can be underestimated. For concentrated reflections, use Radiance's photon-mapping extension (forward light transport) or a forward ray tracer, and check the result against a simple case such as the parabola on this page.</div>
+
+<h2 id="which">9. Which tool for which question</h2>
+<ul>
+<li><b>Browser demo:</b> intuition and teaching (CIE4215), outreach, a "try it yourself" companion to the paper, and fast sanity checks of the research model on simple cases where the answer is known (paraxial focus, energy, sun-limited peak, the shape comparison above).</li>
+<li><b>Grasshopper/Python:</b> the real Amsterdam UMC geometry, parametric studies of curvature, height and orientation, and the link to the design process and to Rhino drawings. This is the reproducible research code for the GitHub release.</li>
+<li><b>Radiance:</b> quantitative claims in the article that need physically based materials, many bounces in 3D, a sky model, glare metrics or comparison with established daylighting practice.</li>
+</ul>
+<p>A sensible chain is to develop the idea in the browser, run the real geometry in Grasshopper/Python, check that both agree on a simple shape, and use Radiance (or a validated forward tracer) for the numbers that end up in the paper.</p>
+
+<h2>Source</h2>
+<p>The demo is one self-contained HTML file. Open the page source to read the tracer: <code>trace()</code> builds the facade and follows the rays, <code>grid()</code> makes the heat map, <code>profile()</code> and <code>peak()</code> find the hot spot, and <code>sunpos()</code> is the NOAA solar position. Further sources and credits are listed on the <a href="./">demo page</a>.</p>
+<h3>References cited on this page</h3>
+<ul>
+<li>Danks, R., &amp; Good, J. (2016). Urban scale simulations of solar reflections in the built environment: methodology &amp; validation. <i>Proceedings of SimAUD 2016</i>, London.</li>
+<li>Nugraha, S. G. (2024). <i>Developing scripts and a guideline to mitigate adverse effects of converged solar reflection from curved façades.</i> MSc thesis, TU Delft. <a href="https://repository.tudelft.nl/record/uuid:21052015-2d17-4cb5-8e9a-775a4d778bf5">TU Delft repository</a> (page numbers refer to the PDF).</li>
+<li>Schipper, H. R., &amp; Brembilla, E. (2023). Bundeling van zonlicht door gekromde gevels. <i>Bouwfysica</i> 34(1), pp. 10–14. <a href="https://nvbv.org/publicaties/bouwfysica-blad/edities/2023/1">NVBV</a></li>
+</ul>
+<a class="back" href="./">← Back to the demo</a>
+</div></main>
+<footer class="band"><div class="wrap">December 2026. Explanation page for the concave facade sun focusing demo, version 2.</div></footer>
+<a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+</body>
+</html>
