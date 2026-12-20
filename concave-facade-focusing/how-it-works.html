@@ -120,9 +120,16 @@ footer{font-size:14px;color:var(--mute)}
 <p>The flat-panel option replaces the smooth curve by straight panels between equally spaced points on it. Each panel reflects a parallel band with the width of the panel. The bands overlap near the focus, so the peak is close to the number of overlapping panels times ρ.</p>
 
 <h2 id="height">4. Facade height and interreflections</h2>
-<p>A reflected ray descends at the sun altitude <var>h</var>. A point at height <var>z</var> and plan distance <var>L</var> (measured along the reflected path) can only receive a ray that left the facade at height <var>z</var> + <var>L</var> tan <var>h</var>, and that height must lie below the top of the facade <var>H</var>:</p>
-<div class="eq"><var>L</var> ≤ <var>L</var><sub>max</sub> = (<var>H</var> − <var>z</var>) / tan <var>h</var></div>
-<p>The tracer stops every reflected path at <var>L</var><sub>max</sub>. If the focus lies further away than that, the hot spot does not reach the observation height. That is why a low winter sun on a tall facade is the critical case. The bottom edge and any canopy or ground floor are not modelled.</p>
+<p>A reflected ray descends at the sun altitude <var>h</var>. A point at height <var>z</var> and plan distance <var>L</var> from the facade, measured along the reflected path, receives light reflected at exactly one height of the facade: <var>z</var> + <var>L</var> tan <var>h</var>. It is lit only if that height lies on the glass, which runs from <var>H</var><sub>b</sub> to <var>H</var>:</p>
+<div class="eq">(<var>H</var><sub>b</sub> − <var>z</var>) / tan <var>h</var> ≤ <var>L</var> ≤ (<var>H</var> − <var>z</var>) / tan <var>h</var></div>
+<p>For a ray that reflects more than once, the lower limit counts from the last reflection and the upper limit from the first. Within these limits the concentration at a point does not depend on the height, because every height of an extruded facade reflects the same plan pattern. The height only decides whether a point is lit at all.</p>
+<p>So the 2D focus is really a vertical focal line at the focal distance <var>d</var>. Reflected light reaches it between heights <var>H</var><sub>b</sub> − <var>d</var> tan <var>h</var> and <var>H</var> − <var>d</var> tan <var>h</var>, which gives three cases:</p>
+<ul>
+<li><b>The focus reaches the observer</b> if <var>z</var> lies in that band, so for sun altitudes between atan((<var>H</var><sub>b</sub> − <var>z</var>)/<var>d</var>) and atan((<var>H</var> − <var>z</var>)/<var>d</var>).</li>
+<li><b>In the air:</b> with a lower sun the focal line passes above the observer. The ground only gets the diverging light behind the focus, further from the facade.</li>
+<li><b>Below ground:</b> with a higher sun the rays reach the ground before they converge, so the ground gets a weaker spot closer to the facade.</li>
+</ul>
+<p>At Amsterdam UMC the curved glass starts at first-floor level and the ground floor under it is open. The project's Rhino model (2024) gives glass from 4.39 m to 10.64 m above ground, and a focal distance of about 12.2 m for the quarter circle. The focus then reaches ground level only for sun altitudes between about 20° and 41°. That window shifts with the observation height: for a pedestrian's face at 1.7 m it is about 12° to 36°. The demo's section panel shows the band and the window for the current settings.</p>
 <p>Rays that leave the facade can hit it again on the concave side. The tracer follows up to four reflections and applies ρ at each. This matters for arcs wider than about 120°. Light that reaches the back of the facade is blocked.</p>
 
 <h2 id="conc">5. Concentration factor and sampling</h2>
@@ -147,6 +154,7 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Circle, Φ = 90°: axis crossings of reflected rays</td><td>0.293 to 0.500 R</td><td>0.293 to 0.500 R</td></tr>
 <tr><td>Energy, e = 0, 0.7, 1, 1.8, sun on axis and 20° off axis</td><td>ρ × projected width</td><td>within 0.05%</td></tr>
 <tr><td>Sun-limited peak, 10° arc, ρ = 1 (circle and parabola)</td><td>47.7</td><td>47.4 and 47.6</td></tr>
+<tr><td>Glass 4.39–10.64 m, R = 24.6 m, ρ = 1: ground peak at h = 27.9° / 15° / 45°</td><td>focus reached / in the air / below ground</td><td>103 / 3.5 / 24</td></tr>
 <tr><td>Regression: circle against the first version of the demo</td><td>same</td><td>within 0.6% (normal now taken at the hit point on the curve)</td></tr>
 <tr><td>Solar position, Amsterdam, solar noon 21 June</td><td>h = 61.1°</td><td>61.2° (NOAA approximation)</td></tr>
 </tbody></table></div>
@@ -154,7 +162,7 @@ footer{font-size:14px;color:var(--mute)}
 
 <h2 id="limits">7. Limitations</h2>
 <ol>
-<li><b>2D plan with a height cut-off, not real 3D geometry.</b> Doubly curved facades, facade edges, inclined glass and the 3D shape of the focal region (the caustic surface) are missing.</li>
+<li><b>2D plan with height limits, not real 3D geometry.</b> Doubly curved facades, facade edges, inclined glass and the 3D shape of the focal region (the caustic surface) are missing.</li>
 <li><b>Idealised geometry.</b> One smooth conic, or flat panels on it. No mullions, frames, openings, neighbouring buildings or terrain, and no mismatch between panel curvature and building curvature.</li>
 <li><b>Simplified materials.</b> Schlick instead of full Fresnel for coated glass, the diffuse and glossy part only roughly through the slope error, and no spectral behaviour. A measured BRDF would need a real renderer.</li>
 <li><b>No climate data.</b> One sun position at a time with a user-set DNI. No DNI/DHI time series, no sky model and no annual hours of exposure.</li>

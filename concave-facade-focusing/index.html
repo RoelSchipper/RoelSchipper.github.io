@@ -103,7 +103,7 @@ a{color:inherit}
 
 <section class="band" style="padding-top:0"><div class="wrap lower">
 <div class="panel"><h3>Profile across the hot spot</h3><svg id="prof" height="230" aria-label="Concentration profile along a receiver line through the hot spot"></svg><p id="profNote"></p></div>
-<div class="panel"><h3>Section: does the focus reach the observation height?</h3><svg id="sect" height="230" aria-label="Section through facade showing the reach of reflected rays"></svg><p id="sectNote"></p></div>
+<div class="panel"><h3>Section: where is the focus in height?</h3><svg id="sect" height="230" aria-label="Section through facade showing the reach of reflected rays"></svg><p id="sectNote"></p></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -117,7 +117,7 @@ a{color:inherit}
 <h2>What the model assumes</h2>
 <ol>
 <li><b>2D plan model of an extruded curve.</b> The facade is a vertical extrusion of a conic section in plan, with vertex radius R and eccentricity e: x² = 2Rs − (1 − e²)s², with s the depth from the vertex. e = 0 is the circular arc, 0 &lt; e &lt; 1 an ellipse, e = 1 a parabola (focus at f = R/2) and e &gt; 1 a hyperbola. All shapes have the width 2R·sin(Φ/2) of the circular arc, so they collect the same sunlight on axis. The curve is traced as 360 straight segments with the exact conic normal at the hit point. A vertical mirror keeps the vertical component of a ray, so the plan projection of a reflected ray follows the 2D mirror law and the sun altitude h stays the same after reflection. The heat map is a horizontal slice at the observation height z.</li>
-<li><b>Finite height.</b> A reflected ray descends at angle h. A point at plan path length L from the facade is only reached if the ray left the facade at z + L·tan h ≤ H. Rays are cut off there; facade top/bottom edges are not otherwise modelled.</li>
+<li><b>Finite height.</b> The glass runs from height H<sub>b</sub> to H (at Amsterdam UMC the curved glass starts at first-floor level, 4.39 m, and the ground floor below is open). A reflected ray descends at angle h, so a point at height z and plan path length L from the facade gets light reflected at height z + L·tan h. It is lit only if that height lies on the glass: (H<sub>b</sub> − z)/tan h ≤ L ≤ (H − z)/tan h. The lower limit counts from the last reflection, the upper from the first. The 2D focus therefore lies on a vertical line at the focal distance, between heights H<sub>b</sub> − d·tan h and H − d·tan h, which can be in the air above the observer or below ground.</li>
 <li><b>Specular reflection only.</b> Reflectance ρ is constant, or angle dependent with Schlick's approximation of Fresnel (ρ<sub>0</sub> at normal incidence). This is not the full Fresnel calculation for coated laminated glass used in the MSc thesis.</li>
 <li><b>Sun as a uniform disc</b> of 0.533° (no limb darkening, no circumsolar light). Only the direct beam (DNI) is reflected; diffuse sky and ground reflections are ignored.</li>
 <li><b>Concentration C</b> = reflected irradiance on a surface normal to the rays divided by DNI, with all crossing bundles summed (an upper bound for a flat receiver). On horizontal ground multiply by sin h. Direct sun is not included; a sunlit receiver gets up to 1 × DNI on top.</li>
@@ -125,7 +125,7 @@ a{color:inherit}
 <li><b>Surface errors.</b> Slope error σ is a Gaussian tilt of the local normal, in plan only. Flat panels replace the smooth arc by a polygon with chords between equally spaced points. Panel curvature that differs from the building curvature (reported for the Amsterdam UMC case) is not modelled.</li>
 <li><b>Interreflections</b> up to 4 bounces are traced (relevant for wide arcs); light hitting the back of the facade is blocked. Surroundings, vegetation and the ground are not modelled.</li>
 <li><b>Scale.</b> R is the radius of the facade arc in plan. Without the height cut-off, C does not depend on R: all lengths scale with R, so a 5 m arc concentrates as strongly as a 50 m arc, only at a different distance. The plan view keeps a fixed scale (10, 25, 50, 100 or 150 m steps) so you can see the arc grow.</li>
-<li><b>Amsterdam UMC preset</b> uses values reported in the MSc thesis: R = 24.6 m, quarter circle, about 10.6 m high, 25% reflectance at normal incidence. The facade axis of 162.6° from north is derived from the thesis's statement that the strongest foci occur at 15.24° and 23.04° from the optical axis at sun azimuths 147.34° and 139.54°. It is an illustration, not a calibrated model of the building.</li>
+<li><b>Amsterdam UMC preset</b> uses values reported in the MSc thesis: R = 24.6 m, quarter circle, 25% reflectance at normal incidence. The glass heights come from the project's Rhino model (2024): the curved glass runs from 4.39 m (first floor) to 10.64 m above ground level. The ground floor under it is open with columns. In that model the second-floor glass (7.15–10.64 m) covers only the middle part of the arc, while the demo uses the full height over the whole arc. The facade axis of 162.6° from north is derived from the thesis's statement that the strongest foci occur at 15.24° and 23.04° from the optical axis at sun azimuths 147.34° and 139.54°. It is an illustration, not a calibrated model of the building.</li>
 </ol>
 </div>
 <div>
@@ -136,6 +136,7 @@ a{color:inherit}
 <li><span class="ok">Parabola.</span> Point sun on axis, width 2R (Φ = 180°): every reflected ray passes within 6·10<sup>−6</sup> R of the focus F at R/2 (chord discretisation). The circle of the same width spreads the crossings over 0.29–0.50 R from the vertex for Φ = 90° (theory: 1 − 1/(2 cos 45°) = 0.293).</li>
 <li><span class="ok">Shapes and energy.</span> For e = 0, 0.7, 1 and 1.8, sun on axis and 20° off axis, reflected power equals ρ × projected width within 0.05%. The circle gives the same result as the first version within 0.6%.</li>
 <li><span class="ok">Coma.</span> 90° parabola with the sun disc, ρ = 1: peak C = 328 on axis, 81 at 5° and 58 at 10° off axis. The circle stays at about 110 for every sun direction.</li>
+<li><span class="ok">Glass above ground.</span> Glass from 4.39 to 10.64 m, quarter circle R = 24.6 m, sun on axis: at h = 27.9° the ground-level peak stays at 103 (ρ = 1) and nothing is lit closer than 7.2 m on the axis. At h = 15° the focus passes above the observer and the ground peak falls to 3.5. At h = 45° it lies below ground and the ground peak is 24, at 6.6 m.</li>
 <li><span class="ok">Sun-limited peak.</span> For a small arc the focal image of the sun is a strip of half-width f·θ<sub>s</sub>, giving C<sub>peak</sub> = 2a/(π f θ<sub>s</sub>) = 47.7 for a 10° arc and ρ = 1. Traced: 47.4.</li>
 <li><span class="ok">Solar position.</span> NOAA approximation; gives h = 61.2° at solar noon on 21 June in Amsterdam (theory 90° − 52.3° + 23.44° = 61.1°).</li>
 </ul>
@@ -176,6 +177,8 @@ function trace(p){
   const D=1.5*R,theta0=p.sun?SUN_HALF/Math.max(Math.cos(p.alt*Math.PI/180),0.05):0;umin-=D*theta0*1.05+1e-9;umax+=D*theta0*1.05+1e-9;
   const Nu=p.nu||1500,K=p.sun||p.sigma>0?(p.K||8):1,du=(umax-umin)/Nu,w=du/K;
   const tanh=Math.tan(h),Lmax=p.H!=null&&tanh>1e-6?Math.max(0,(p.H-p.z)/tanh):Infinity;
+  // glass from height Hb up to H: a point at height z, plan distance L' after the last reflection, was reflected at z + L'*tan h >= Hb
+  const Hb=p.Hb||0,Lmin=Hb>p.z?(tanh>1e-6?(Hb-p.z)/tanh:Infinity):0;
   const theta=p.sun?SUN_HALF/Math.max(Math.cos(h),0.05):0, sig=(p.sigma||0)*1e-3;
   const cosh=Math.cos(h), r=rng(12345);
   const seg=[];const disp=[];const far=4*R;
@@ -189,7 +192,7 @@ function trace(p){
     const show=j===0&&(k%Math.max(1,Math.round(Nu/nd))===Math.round(Nu/nd/2)); const path=show?[[ox,oy]]:null;
     while(true){
       const H_=hit(ox,oy,vx,vy,skip);
-      if(b>0){const tEnd=H_?H_.t:far;const len=Math.max(0,Math.min(tEnd,Lmax-L));if(len>0)seg.push(ox,oy,vx,vy,len,e,b);if(path)path.push([ox+vx*Math.min(tEnd,Math.max(0,Lmax-L),far),oy+vy*Math.min(tEnd,Math.max(0,Lmax-L),far)]);L+=tEnd;if(L>=Lmax)break}
+      if(b>0){const tEnd=H_?H_.t:far;const a0=Math.min(Lmin,tEnd),len=Math.min(tEnd,Lmax-L)-a0;if(len>0)seg.push(ox+vx*a0,oy+vy*a0,vx,vy,len,e,b);if(path)path.push([ox+vx*Math.min(tEnd,Math.max(0,Lmax-L),far),oy+vy*Math.min(tEnd,Math.max(0,Lmax-L),far)]);L+=tEnd;if(L>=Lmax)break}
       if(!H_||b>=4)break;
       const s=S[H_.i];const hx=ox+vx*H_.t,hy=oy+vy*H_.t;
       if(path&&b===0)path.push([hx,hy]);
@@ -206,7 +209,7 @@ function trace(p){
     if(path&&path.length>1)disp.push(path);
   }
   const toFacade=(x,y)=>{const q=hit(x,y,dx,dy,-1);return q?q.t:null}; // distance from (x,y) to the facade along the sun direction
-  return {seg:new Float64Array(seg),disp,P,dx,dy,px,py,Lmax,inPower,hitPower,e:ec,k:kc,sOf,toFacade};
+  return {seg:new Float64Array(seg),disp,P,dx,dy,px,py,Lmax,Lmin,inPower,hitPower,e:ec,k:kc,sOf,toFacade};
 }
 function grid(tr,g){ // g: x0,y0,nx,ny,cell -> scalar irradiance / DNI (normal to each ray bundle)
   const F=new Float64Array(g.nx*g.ny),s=tr.seg,st=g.cell*0.5;
@@ -243,7 +246,8 @@ const C=[
  ['g','Facade','arc','Arc angle Φ (sets width)',10,180,1,90,'°'],
  ['g','Facade','e','Shape: eccentricity e',0,2,0.01,0,''],
  ['g','Facade','facets','Flat panels (0 = smooth)',0,60,1,0,''],
- ['g','Facade','H','Facade height H',1,300,0.1,10.6,'m'],
+ ['g','Facade','Hb','Glass from height H_b',0,50,0.01,0,'m'],
+ ['g','Facade','H','Glass top height H',1,300,0.01,10.6,'m'],
  ['g','Facade','z','Observation height z',0,50,0.1,0,'m'],
  ['g','Facade','F','Facade faces (azimuth)',0,360,0.1,162.6,'°'],
  ['s','Sun','A','Sun azimuth',0,360,0.1,147.3,'°'],
@@ -256,12 +260,12 @@ $('ctls').innerHTML=groups.map(gname=>`<fieldset><legend>${gname}</legend>`+C.fi
  (gname==='Sun'?`<details><summary>Set sun from date and time</summary><div class="dt"><label>Date<input type="date" id="d_date" value="2024-03-08"></label><label>Local time<input type="time" id="d_time" value="10:57"></label><label>UTC offset (h)<input type="number" id="d_tz" value="1" step="0.5"></label><label>Latitude<input type="number" id="d_lat" value="52.294" step="0.001"></label><label>Longitude<input type="number" id="d_lon" value="4.958" step="0.001"></label><button id="d_go" type="button">Set sun</button></div></details>`:'')+
  (gname==='Surface'?`<label class="chk"><input type="checkbox" id="c_fresnel" checked> Angle-dependent reflectance (Schlick, ρ at normal incidence)</label><label class="chk"><input type="checkbox" id="c_sun" checked> Finite sun disc (0.533°)</label>`:'')+`</fieldset>`).join('');
 const P={
- 'Amsterdam UMC-like':{R:24.6,arc:90,e:0,facets:0,H:10.6,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1},
- 'Paraxial check':{R:50,arc:10,e:0,facets:0,H:300,z:0,F:180,A:180,alt:5,dni:800,rho:1,sigma:0,fresnel:0,sun:1},
- 'Half circle':{R:30,arc:180,e:0,facets:0,H:60,z:1.5,F:180,A:200,alt:35,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1},
- '12 flat panels':{R:24.6,arc:90,e:0,facets:12,H:10.6,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1},
- 'Parabola on axis':{R:30,arc:90,e:1,facets:0,H:60,z:0,F:180,A:180,alt:20,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1},
- 'Parabola 10° off axis (coma)':{R:30,arc:90,e:1,facets:0,H:60,z:0,F:180,A:190,alt:20,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1}};
+ 'Amsterdam UMC-like':{R:24.6,arc:90,e:0,facets:0,Hb:4.39,H:10.64,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1},
+ 'Paraxial check':{R:50,arc:10,e:0,facets:0,Hb:0,H:300,z:0,F:180,A:180,alt:5,dni:800,rho:1,sigma:0,fresnel:0,sun:1},
+ 'Half circle':{R:30,arc:180,e:0,facets:0,Hb:0,H:60,z:1.5,F:180,A:200,alt:35,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1},
+ '12 flat panels':{R:24.6,arc:90,e:0,facets:12,Hb:4.39,H:10.64,z:0,F:162.6,A:147.3,alt:27.9,dni:800,rho:0.25,sigma:0,fresnel:1,sun:1},
+ 'Parabola on axis':{R:30,arc:90,e:1,facets:0,Hb:0,H:60,z:0,F:180,A:180,alt:20,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1},
+ 'Parabola 10° off axis (coma)':{R:30,arc:90,e:1,facets:0,Hb:0,H:60,z:0,F:180,A:190,alt:20,dni:800,rho:0.3,sigma:0,fresnel:1,sun:1}};
 $('presets').innerHTML=Object.keys(P).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('');
 function setv(k,v){if($('r_'+k)){$('r_'+k).value=v;$('n_'+k).value=v}else if($('c_'+k))$('c_'+k).checked=!!v}
 function vals(){const o={};for(const c of C)o[c[2]]=+$('n_'+c[2]).value;o.fresnel=$('c_fresnel').checked;o.sun=$('c_sun').checked;return o}
@@ -283,12 +287,14 @@ function fmt(x,d){return x>=100?Math.round(x).toLocaleString('en-US'):x.toFixed(
 function run(){
  const v=vals();try{localStorage.setItem('cfsf1',JSON.stringify(v))}catch(e){}
  let al=((v.A-v.F)%360+540)%360-180;
- const p={R:v.R,arc:v.arc,e:v.e,facets:v.facets,alpha:al,alt:v.alt,rho:v.rho,sun:v.sun,sigma:v.sigma,fresnel:v.fresnel,H:v.H,z:Math.min(v.z,v.H),nu:1500,K:8};
+ const p={R:v.R,arc:v.arc,e:v.e,facets:v.facets,alpha:al,alt:v.alt,rho:v.rho,sun:v.sun,sigma:v.sigma,fresnel:v.fresnel,H:v.H,Hb:Math.min(v.Hb,v.H),z:Math.min(v.z,v.H),nu:1500,K:8};
  const tr=trace(p);const R=v.R;
  const V=[10,25,50,100,150].find(n=>n>=R-1e-9)||150;
  const g={x0:-1.3*V,y0:-1.0*V,nx:312,ny:252,cell:V/120};
  const G=grid(tr,g);const pk=G.max>0?peak(tr,G,R):{C:0};
- st={v,tr,g,G,pk,al,V};
+ // 2D focus ignoring the facade height: where would the rays converge in an infinitely tall extrusion?
+ const tf=trace({...p,H:null,Hb:0,nu:500,K:p.sun?4:1});const Gf=grid(tf,g);const fd=Gf.max>0?(tf.toFacade(Gf.mx,Gf.my)??R/2):R/2;
+ st={v,tr,g,G,pk,al,V,fd};
  HI=Math.max(1,Math.ceil(Math.log10(Math.max(pk.C,G.max,1))*2)/2);
  draw();drawProf();drawSect();
  const sh=Math.sin(v.alt*Math.PI/180);
@@ -369,22 +375,29 @@ function drawProf(){
  $('profNote').textContent=`C along the dashed receiver line through the peak (strips of ${(2*pk.W/n*100).toFixed(1)} cm). Width above half the peak: about ${(half*2*pk.W/n*100).toFixed(0)} cm.`;
 }
 function drawSect(){
- const svg=$('sect'),W=svg.clientWidth||400,Hh=230,{v,pk,tr}=st,R=v.R;
- const h=v.alt*Math.PI/180,Lm=tr.Lmax,dd=pk.C?hotDist():R/2;
- const span=Math.max(dd*1.3,Math.min(isFinite(Lm)?Lm*1.1:0,dd*3),R*0.6),hs=Math.max(v.H,v.z)*1.15;
- const k=Math.min((W-70)/span,(Hh-40)/hs),x0=W-30,y0=Hh-24,X=d=>x0-d*k,Y=z=>y0-z*k;
- const fz=Math.min(v.z,v.H),reach=isFinite(Lm)?Lm:span*2;
- let o=`<line x1="10" x2="${W-10}" y1="${y0}" y2="${y0}" stroke="var(--mute)"/>`;
- o+=`<rect x="${x0}" y="${Y(v.H)}" width="10" height="${v.H*k}" fill="#8fd3e8"/>`;
- o+=`<text x="${x0+5}" y="${Y(v.H)-6}" text-anchor="middle" font-size="13" fill="var(--mute)">H</text>`;
- if(v.z>0)o+=`<line x1="10" x2="${x0}" y1="${Y(fz)}" y2="${Y(fz)}" stroke="var(--glass)" stroke-dasharray="4 3"/><text x="14" y="${Y(fz)-5}" font-size="13" fill="var(--mute)">z = ${v.z} m</text>`;
- const rx=Math.min(reach,span*1.2);
- o+=`<line x1="${x0}" y1="${Y(v.H)}" x2="${X(rx)}" y2="${Y(v.H-rx*Math.tan(h))}" stroke="var(--sun)" stroke-width="2"/>`;
- o+=`<line x1="${X(dd)}" x2="${X(dd)}" y1="${y0+6}" y2="${Y(fz)-6}" stroke="var(--ink)" stroke-width="2"/><text x="${X(dd)}" y="${y0+18}" text-anchor="middle" font-size="13" fill="var(--ink)">hot spot ${dd.toFixed(1)} m</text>`;
- o+=`<text x="${X(rx)+4}" y="${Y(v.H-rx*Math.tan(h))-6}" font-size="13" fill="var(--sun)">ray from top, h = ${v.alt}°</text>`;
+ const svg=$('sect'),W=svg.clientWidth||400,Hh=230,{v,tr,fd}=st,R=v.R;
+ const h=v.alt*Math.PI/180,t=Math.tan(h),Hb=Math.min(v.Hb,v.H),Ht=v.H,z=Math.min(v.z,Ht);
+ const lo=Hb-fd*t,hi=Ht-fd*t; // heights reached by reflected light at the 2D focal distance
+ const span=Math.max(fd*1.35,R*0.6),zmin=Math.max(Math.min(0,lo)-0.5,-Ht*0.9),zmax=Math.max(Ht,z)*1.12;
+ const k=Math.min((W-60)/span,(Hh-34)/(zmax-zmin)),x0=W-26,X=d=>x0-d*k,Y=q=>Hh-22-(q-zmin)*k,y0=Y(0);
+ let o=`<rect x="0" y="${y0}" width="${W}" height="${Hh-y0}" fill="var(--line)" opacity=".45"/><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--mute)"/>`;
+ if(Hb>0)o+=`<line x1="${x0+5}" x2="${x0+5}" y1="${y0}" y2="${Y(Hb)}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+ o+=`<rect x="${x0}" y="${Y(Ht)}" width="10" height="${(Ht-Hb)*k}" fill="#8fd3e8"/>`;
+ o+=`<text x="${x0-4}" y="${Y(Ht)+4}" text-anchor="end" font-size="12" fill="var(--mute)">H</text>`+(Hb>0?`<text x="${x0-4}" y="${Y(Hb)+4}" text-anchor="end" font-size="12" fill="var(--mute)">H<tspan baseline-shift="sub" font-size="10">b</tspan></text>`:'');
+ if(z>0)o+=`<line x1="10" x2="${x0}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--glass)" stroke-dasharray="4 3"/><text x="12" y="${Y(z)-5}" font-size="12" fill="var(--mute)">z = ${v.z} m</text>`;
+ const ray=(zf,lab)=>{const L=Math.min(span*1.05,(zf-zmin)/Math.max(t,1e-6)),Lg=Math.min(L,zf/Math.max(t,1e-6));return `<line x1="${x0}" y1="${Y(zf)}" x2="${X(Lg)}" y2="${Y(zf-Lg*t)}" stroke="var(--sun)" stroke-width="1.6"/>`+(L>Lg?`<line x1="${X(Lg)}" y1="${Y(zf-Lg*t)}" x2="${X(L)}" y2="${Y(zf-L*t)}" stroke="var(--sun)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>`:'')};
+ o+=ray(Ht)+ray(Hb);
+ o+=`<line x1="${X(fd)}" x2="${X(fd)}" y1="${Y(Math.max(hi,zmin))}" y2="${Y(Math.max(lo,zmin))}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`;
+ o+=`<text x="${X(fd)-8}" y="${Math.max(14,Y(Math.max(hi,zmin))-6)}" text-anchor="end" font-size="12" fill="var(--ink)">2D focus at ${fd.toFixed(1)} m</text>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=o;
- const ok=reach>=dd;
- $('sectNote').innerHTML=v.z>=v.H?'The observation height is above the facade.':`Reflected rays reach height z at most L<sub>max</sub> = (H − z)/tan h = ${isFinite(Lm)?Lm.toFixed(1):'∞'} m from the facade. The hot spot is at ${dd.toFixed(1)} m, so it is <b>${ok?'reached':'not reached'}</b> at this height${ok?'':' and the map shows only the near part of the beam'}. Higher sun or a lower facade pulls the reach in.`;
+ const f1=x=>x.toFixed(1),ha=q=>Math.atan(q/fd)*180/Math.PI;
+ let msg;
+ if(v.z>=Ht)msg='The observation height is at or above the top of the glass: no reflected light reaches it.';
+ else if(z<lo)msg=`<b>The focus passes ${f1(lo-z)} m above the observation height</b>, in the air. At ${f1(fd)} m from the facade the reflected light lies between ${f1(lo)} and ${f1(hi)} m.`;
+ else if(z>hi)msg=`<b>The focus lies ${f1(z-hi)} m below the observation height</b>${z===0?' (below ground)':''}: the rays reach height z before they converge. At ${f1(fd)} m from the facade the reflected light would lie between ${f1(lo)} and ${f1(hi)} m.`;
+ else msg=`<b>The focus reaches the observation height.</b> At ${f1(fd)} m from the facade the reflected light lies between ${f1(lo)} and ${f1(hi)} m.`;
+ if(v.z<Ht)msg+=` For this facade the focus hits height z only for sun altitudes between ${f1(ha(Math.max(0,Hb-z)))}° and ${f1(ha(Ht-z))}°.`+(tr.Lmin>0?` Close to the facade (less than ${f1(tr.Lmin)} m along the ray) height z gets no reflection at all.`:'');
+ $('sectNote').innerHTML=msg;
 }
 const ro=new ResizeObserver(()=>{if(st){draw();drawProf();drawSect()}});ro.observe(cv);
 run();
