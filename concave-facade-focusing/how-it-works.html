@@ -119,6 +119,19 @@ footer{font-size:14px;color:var(--mute)}
 <p>Real panels are not perfect mirrors. The demo tilts the local normal by a Gaussian angle with standard deviation σ, in plan only. A normal tilt of σ turns the reflected ray by 2σ, so at distance <var>L</var> the beam widens by about 2σ<var>L</var>. Compare this with the sun: σ = 2 mrad already gives a 4 mrad spread, close to the sun's 4.65 mrad half-angle. For a quarter circle with ρ = 1 and the sun on axis, the peak drops from 102 to 80 at σ = 2 mrad and to 54 at σ = 4 mrad. For the parabola it drops from 281 to 192 and 120. This is the main reason why the ideal model overestimates what was measured on site.</p>
 <p>The flat-panel option replaces the smooth curve by straight panels between equally spaced points on it. Each panel reflects a parallel band with the width of the panel. The bands overlap near the focus, so the peak is close to the number of overlapping panels times ρ.</p>
 
+<h3>Panel radius differs from facade radius (Amsterdam UMC)</h3>
+<p>A curved facade is built from separately bent glass units, and their radius does not have to match the radius of the facade. At Amsterdam UMC the south facade follows a radius of about 25 m (24.6 m in the MSc thesis), but the units were bent to R = 22 m, the radius of the west facade. One bending mould could then serve two facades, which saved cost and was within the supplier's tolerances (Schipper &amp; Brembilla, <i>Bouwfysica</i> 2023/1, p. 14; Nugraha 2024, pp. 84 and 102).</p>
+<p>Each unit then acts as its own small mirror with a focal length of about 11 m, set at a slightly different angle from the overall facade curve. Instead of one smooth caustic, the reflection on the ground breaks into stripes, one from each sunlit unit. Where the stripes cross, the heat was clearly noticeable (<i>Bouwfysica</i> 2023/1, p. 11). Against a model with matching radii, the thesis found the peak 23.5% higher at one moment and 13.1% lower at another (Nugraha 2024, p. 86). The article reports that the Radiance model underestimated the measured peak by 300–500 W/m² until the panel radius was corrected (p. 14). The demo uses one radius for facade and panels, so it does not show these stripes. The flat-panel option shows the related effect for flat units.</p>
+<h3>Caveat: insulating glass units are not rigid mirrors</h3>
+<p>The gas in the cavity of a double-glazing unit is sealed in. When temperature or barometric pressure differs from the conditions at manufacture, the cavity pressure changes at almost constant volume (isochoric), and both panes bend. This "pillow effect" adds a curvature in both directions, strongest in the middle of each unit (<i>Bouwfysica</i> 2023/1, p. 12; Danks &amp; Good 2016). The demo, the MSc thesis model and Radiance models with ideal geometry all ignore it (Nugraha 2024, p. 102).</p>
+<ul>
+<li><b>Higher cavity pressure</b> than outside, for example on a warm day or at low air pressure, bulges the outer pane outwards. The convex bulge spreads the reflected beam, so the focus becomes wider and weaker. This is the usual case on a sunny facade.</li>
+<li><b>Lower cavity pressure,</b> for example on a cold day or at high air pressure, dishes the outer pane inwards. That adds concave curvature and can shift or even sharpen the focus.</li>
+<li>The vertical part of the curvature also spreads the focal line in height, which a 2D plan model cannot show.</li>
+<li>Reflections from the inner surfaces, such as a coating on the cavity side, see the pane curved the other way.</li>
+</ul>
+<p>So, for the usual sunny-day condition, the ideal model overestimates the peak. That supports reading its peaks as upper bounds, but it is not a guaranteed safety margin. The size of the effect depends on pane thicknesses, cavity width, unit size and the temperature and pressure at the time. None of these are quantified for Amsterdam UMC in the sources, and estimating it needs a plate calculation for climatic loads on the actual units.</p>
+
 <h2 id="height">4. Facade height and interreflections</h2>
 <p>A reflected ray descends at the sun altitude <var>h</var>. A point at height <var>z</var> and plan distance <var>L</var> from the facade, measured along the reflected path, receives light reflected at exactly one height of the facade: <var>z</var> + <var>L</var> tan <var>h</var>. It is lit only if that height lies on the glass, which runs from <var>H</var><sub>b</sub> to <var>H</var>:</p>
 <div class="eq">(<var>H</var><sub>b</sub> − <var>z</var>) / tan <var>h</var> ≤ <var>L</var> ≤ (<var>H</var> − <var>z</var>) / tan <var>h</var></div>
@@ -163,7 +176,7 @@ footer{font-size:14px;color:var(--mute)}
 <h2 id="limits">7. Limitations</h2>
 <ol>
 <li><b>2D plan with height limits, not real 3D geometry.</b> Doubly curved facades, facade edges, inclined glass and the 3D shape of the focal region (the caustic surface) are missing.</li>
-<li><b>Idealised geometry.</b> One smooth conic, or flat panels on it. No mullions, frames, openings, neighbouring buildings or terrain, and no mismatch between panel curvature and building curvature.</li>
+<li><b>Idealised geometry.</b> One smooth conic, or flat panels on it. No mullions, frames, openings, neighbouring buildings or terrain. No mismatch between panel radius and facade radius, and no pillow deformation of the insulating glass units (section 3).</li>
 <li><b>Simplified materials.</b> Schlick instead of full Fresnel for coated glass, the diffuse and glossy part only roughly through the slope error, and no spectral behaviour. A measured BRDF would need a real renderer.</li>
 <li><b>No climate data.</b> One sun position at a time with a user-set DNI. No DNI/DHI time series, no sky model and no annual hours of exposure.</li>
 <li><b>Not validated against the field measurements.</b> The ideal Amsterdam UMC model gives about 26 × DNI, far above the 4,834 W/m² measured on site. Surface and shape errors clearly dominate. Use the demo as a teaching and checking tool, not as evidence.</li>
@@ -194,7 +207,13 @@ footer{font-size:14px;color:var(--mute)}
 <p>A sensible chain is to develop the idea in the browser, run the real geometry in Grasshopper/Python, check that both agree on a simple shape, and use Radiance (or a validated forward tracer) for the numbers that end up in the paper.</p>
 
 <h2>Source</h2>
-<p>The demo is one self-contained HTML file. Open the page source to read the tracer: <code>trace()</code> builds the facade and follows the rays, <code>grid()</code> makes the heat map, <code>profile()</code> and <code>peak()</code> find the hot spot, and <code>sunpos()</code> is the NOAA solar position. The sources and credits are listed on the <a href="./">demo page</a>.</p>
+<p>The demo is one self-contained HTML file. Open the page source to read the tracer: <code>trace()</code> builds the facade and follows the rays, <code>grid()</code> makes the heat map, <code>profile()</code> and <code>peak()</code> find the hot spot, and <code>sunpos()</code> is the NOAA solar position. Further sources and credits are listed on the <a href="./">demo page</a>.</p>
+<h3>References cited on this page</h3>
+<ul>
+<li>Danks, R., &amp; Good, J. (2016). Urban scale simulations of solar reflections in the built environment: methodology &amp; validation. <i>Proceedings of SimAUD 2016</i>, London.</li>
+<li>Nugraha, S. G. (2024). <i>Developing scripts and a guideline to mitigate adverse effects of converged solar reflection from curved façades.</i> MSc thesis, TU Delft. <a href="https://repository.tudelft.nl/record/uuid:21052015-2d17-4cb5-8e9a-775a4d778bf5">TU Delft repository</a> (page numbers refer to the PDF).</li>
+<li>Schipper, H. R., &amp; Brembilla, E. (2023). Bundeling van zonlicht door gekromde gevels. <i>Bouwfysica</i> 34(1), pp. 10–14. <a href="https://nvbv.org/publicaties/bouwfysica-blad/edities/2023/1">NVBV</a></li>
+</ul>
 <a class="back" href="./">← Back to the demo</a>
 </div></main>
 <footer class="band"><div class="wrap">December 2026. Explanation page for the concave facade sun focusing demo, version 2.</div></footer>
