@@ -10,12 +10,14 @@ table.days tr.rust td{color:#666;font-style:italic}
 table.days tr.trein td{background:#f3f0e4}
 figure.wp{display:none}
 section.wait{display:none}
+p.camp{margin-top:2rem}
+p.hint{font-size:1.1rem;color:#666;width:55%;margin-top:2rem}
 figure.wp.ok{display:block}
 figure.wp img{width:100%}
 .credit{display:block;font-size:.9rem;color:#666;margin-top:.3rem}
 section ul{width:50%}
 .colofon{font-size:1.1rem;color:#666;width:55%;margin-top:4rem}
-@media (max-width:760px){.daynav,table.tt,section ul,.colofon{width:100%}
+@media (max-width:760px){.daynav,table.tt,section ul,.colofon,p.hint{width:100%}
 figure.wp.ok{display:flex;flex-direction:column}
 figure.wp .marginnote{display:block;order:2;float:none;position:static;width:100%;margin:0.5rem 0 1.8rem;font-size:1.2rem;line-height:1.4;font-style:italic}
 figure.wp{width:100%;max-width:100%}
