@@ -1,48 +1,24 @@
 // Laadt vrij gelicentieerde foto's van Wikimedia Commons, met maker en licentie
 (function(){
-  function strip(h){var d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').trim();}
-  function clean(u){return (u||'').split('?')[0];}
-  function sec(fig){return fig.closest('section.fotos');}
+  function strip(h){var d=new DOMParser().parseFromString(h||'','text/html');return (d.body.textContent||'').replace(/\s+/g,' ').trim();}
   document.querySelectorAll('section.fotos').forEach(function(s){s.classList.add('wait');});
-  function show(fig, src, file, fallback){
-    var img=fig.querySelector('img');
-    img.onload=function(){fig.classList.add('ok');var s=sec(fig);if(s){s.classList.remove('wait');}};
-    img.onerror=function(){if(fallback&&img.src!==fallback){img.src=fallback;}};
-    img.src=src;
-    var page='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);
-    var cr=fig.querySelector('.credit');
-    cr.innerHTML='Foto: <a href="'+page+'">Wikimedia Commons</a>';
-    return function(m){
-      var who=strip(m.Artist&&m.Artist.value), lic=strip(m.LicenseShortName&&m.LicenseShortName.value);
-      cr.innerHTML='Foto: '+(who?who+', ':'')+(lic?lic+', ':'')+'<a href="'+page+'">Wikimedia Commons</a>';
-    };
+  var figs=[].slice.call(document.querySelectorAll('figure.wp'));
+  function show(fig, ii){
+    var img=fig.querySelector('img'), m=ii.extmetadata||{}, tried=false;
+    img.onload=function(){fig.classList.add('ok');var s=fig.closest('section.fotos');if(s)s.classList.remove('wait');};
+    img.onerror=function(){if(!tried){tried=true;img.src=ii.url;}};
+    img.src=ii.thumburl||ii.url;
+    var who=strip(m.Artist&&m.Artist.value).slice(0,80), lic=strip(m.LicenseShortName&&m.LicenseShortName.value), cr=fig.querySelector('.credit');
+    cr.textContent='Foto: '+(who?who+', ':'')+(lic?lic+', ':'');
+    var a=document.createElement('a'); a.href=ii.descriptionurl; a.textContent='Wikimedia Commons'; cr.appendChild(a);
   }
-  function commons(file, width){
-    return fetch('https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth='+width+'&format=json&origin=*&titles=File:'+encodeURIComponent(file))
-      .then(function(r){return r.json();}).then(function(q){
-        var p=q.query.pages[Object.keys(q.query.pages)[0]]; return p.imageinfo?p.imageinfo[0]:null;});
+  function load(part, retry){
+    var names=part.map(function(f){return 'File:'+f.dataset.file;}).filter(function(x,i,l){return l.indexOf(x)===i;});
+    fetch('https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url%7Cextmetadata&iiextmetadatafilter=Artist%7CLicenseShortName&iiurlwidth=960&format=json&formatversion=2&origin=*&titles='+encodeURIComponent(names.join('|')))
+    .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(q){
+      var by={}; q.query.pages.forEach(function(p){if(p.imageinfo)by[p.title]=p.imageinfo[0];});
+      part.forEach(function(f){var ii=by['File:'+f.dataset.file]; if(ii)show(f,ii);});
+    }).catch(function(){if(retry)setTimeout(function(){load(part,false);},3000);});
   }
-  document.querySelectorAll('figure.wp').forEach(function(fig){
-    var f=fig.dataset.file;
-    if(f){
-      commons(f,960).then(function(ii){
-        if(!ii) return;
-        var lic=ii.extmetadata||{};
-        show(fig, ii.thumburl||ii.url, f, ii.url)(lic);
-      }).catch(function(){});
-      return;
-    }
-    var t=fig.dataset.wp, lang=fig.dataset.lang||'en';
-    fetch('https://'+lang+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_')))
-    .then(function(r){return r.ok?r.json():null;}).then(function(j){
-      if(!j||!j.thumbnail||!j.originalimage) return;
-      var orig=clean(j.originalimage.source), thumb=clean(j.thumbnail.source);
-      if(orig.indexOf('/wikipedia/commons/')<0) return;   // alleen Commons
-      var parts=orig.split('/'); var file=decodeURIComponent(orig.indexOf('/thumb/')>=0?parts[parts.length-2]:parts[parts.length-1]);
-      var big=thumb.replace(/\/\d+px-/,'/960px-');
-      if(j.originalimage.width && j.originalimage.width<=960) big=orig;
-      var upd=show(fig, big, file, thumb);
-      commons(file,330).then(function(ii){ if(ii) upd(ii.extmetadata||{}); }).catch(function(){});
-    }).catch(function(){});
-  });
+  for(var i=0;i<figs.length;i+=40)load(figs.slice(i,i+40),true);
 })();
