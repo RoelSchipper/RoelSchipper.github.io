@@ -31,4 +31,5 @@
         cr.innerHTML='Foto: '+(who?who+', ':'')+(lic?lic+', ':'')+'<a href="'+page+'">Wikimedia Commons</a>';
       }).catch(function(){});
     }).catch(function(){});
+  });
 })();
