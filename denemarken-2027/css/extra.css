@@ -9,6 +9,7 @@ table.days td.n,table.days th.n{text-align:right}
 table.days tr.rust td{color:#666;font-style:italic}
 table.days tr.trein td{background:#f3f0e4}
 figure.wp{display:none}
+section.wait{display:none}
 figure.wp.ok{display:block}
 figure.wp img{width:100%}
 .credit{display:block;font-size:.9rem;color:#666;margin-top:.3rem}
