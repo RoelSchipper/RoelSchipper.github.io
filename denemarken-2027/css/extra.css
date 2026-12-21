@@ -15,4 +15,8 @@ figure.wp img{width:100%}
 .credit{display:block;font-size:.9rem;color:#666;margin-top:.3rem}
 section ul{width:50%}
 .colofon{font-size:1.1rem;color:#666;width:55%;margin-top:4rem}
-@media (max-width:760px){.daynav,table.tt,section ul,.colofon{width:100%}}
+@media (max-width:760px){.daynav,table.tt,section ul,.colofon{width:100%}
+figure.wp.ok{display:flex;flex-direction:column}
+figure.wp .marginnote{display:block;order:2;float:none;position:static;width:100%;margin:0.5rem 0 1.8rem;font-size:1.2rem;line-height:1.4;font-style:italic}
+figure.wp{width:100%;max-width:100%}
+figure.wp img{order:1;width:100%}}
