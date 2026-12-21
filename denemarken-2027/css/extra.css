@@ -10,6 +10,12 @@ table.days tr.rust td{color:#666;font-style:italic}
 table.days tr.trein td{background:#f3f0e4}
 figure.wp{display:none}
 section.wait{display:none}
+.profiel{display:block;width:55%;margin:1.5rem 0 0;font-family:et-book,Palatino,serif}
+table.tt td.n,table.tt th.n{text-align:right}
+table.stap td:nth-child(2){font-weight:600}
+figure.kaart{margin-bottom:1rem}
+figure.kaart a{background:none;text-shadow:none}
+.waarsch{border-left:3px solid #8a2b1f;padding-left:1rem}
 p.camp{margin-top:2rem}
 p.hint{font-size:1.1rem;color:#666;width:55%;margin-top:2rem}
 figure.wp.ok{display:block}
@@ -21,4 +27,10 @@ section ul{width:50%}
 figure.wp.ok{display:flex;flex-direction:column}
 figure.wp .marginnote{display:block;order:2;float:none;position:static;width:100%;margin:0.5rem 0 1.8rem;font-size:1.2rem;line-height:1.4;font-style:italic}
 figure.wp{width:100%;max-width:100%}
-figure.wp img{order:1;width:100%}}
+figure.wp img{order:1;width:100%}
+table.trips td:first-child{font-weight:600}
+figure.fullwidth,figure.fullwidth img{width:100%;max-width:100%}
+label.margin-toggle:not(.sidenote-number){display:none}
+.marginnote{display:block;float:none;clear:both;position:static;width:100%;margin:.6rem 0 1rem;font-size:1.15rem;line-height:1.45}
+.profiel{width:100%}
+table.tt{font-size:1.2rem}}

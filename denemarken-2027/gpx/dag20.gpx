@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="BRouter via Claude" xmlns="http://www.topografix.com/GPX/1/1">
-<metadata><name>Dag 20 (za 14 aug): Hornbæk - Helsingør - Klampenborg - København H</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata>
+<metadata><name>Dag 20 (za 14 aug): Hornbæk - Helsingør - Klampenborg - København</name><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata>
 <wpt lat="56.0835" lon="12.472"><name>Hornbæk</name></wpt>
 <wpt lat="56.036" lon="12.613"><name>Helsingør</name></wpt>
 <wpt lat="55.769" lon="12.6"><name>Klampenborg</name></wpt>
-<wpt lat="55.673" lon="12.565"><name>København H</name></wpt>
-<trk><name>Dag 20 (za 14 aug): Hornbæk - Helsingør - Klampenborg - København H</name><trkseg>
+<wpt lat="55.67165" lon="12.5624"><name>København</name></wpt>
+<trk><name>Dag 20 (za 14 aug): Hornbæk - Helsingør - Klampenborg - København</name><trkseg>
 <trkpt lat="56.083503" lon="12.472004"><ele>13.0</ele></trkpt>
 <trkpt lat="56.083519" lon="12.471974"><ele>13.0</ele></trkpt>
 <trkpt lat="56.083628" lon="12.471992"><ele>13.0</ele></trkpt>
@@ -1875,27 +1875,17 @@
 <trkpt lat="55.674208" lon="12.562392"><ele>6.0</ele></trkpt>
 <trkpt lat="55.674181" lon="12.562409"><ele>6.0</ele></trkpt>
 <trkpt lat="55.674094" lon="12.562465"><ele>6.0</ele></trkpt>
-<trkpt lat="55.674002" lon="12.562524"><ele>6.0</ele></trkpt>
-<trkpt lat="55.673901" lon="12.562589"><ele>6.0</ele></trkpt>
-<trkpt lat="55.673821" lon="12.562641"><ele>5.75</ele></trkpt>
-<trkpt lat="55.67387" lon="12.562846"><ele>6.0</ele></trkpt>
-<trkpt lat="55.6739" lon="12.562972"><ele>6.5</ele></trkpt>
-<trkpt lat="55.673858" lon="12.563003"><ele>6.5</ele></trkpt>
-<trkpt lat="55.673149" lon="12.563557"><ele>5.5</ele></trkpt>
-<trkpt lat="55.673132" lon="12.563571"><ele>5.5</ele></trkpt>
-<trkpt lat="55.673054" lon="12.563622"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673031" lon="12.563642"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673013" lon="12.563676"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673004" lon="12.56372"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673004" lon="12.563767"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673015" lon="12.56381"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673314" lon="12.564666"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673285" lon="12.564697"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673228" lon="12.56466"><ele>6.5</ele></trkpt>
-<trkpt lat="55.673195" lon="12.564568"><ele>6.75</ele></trkpt>
-<trkpt lat="55.673089" lon="12.564247"><ele>7.0</ele></trkpt>
-<trkpt lat="55.672915" lon="12.564428"><ele>5.75</ele></trkpt>
-<trkpt lat="55.672981" lon="12.564628"><ele>5.75</ele></trkpt>
-<trkpt lat="55.673067" lon="12.564892"><ele>5.25</ele></trkpt>
-<trkpt lat="55.67299" lon="12.564971"><ele>4.5</ele></trkpt>
+<trkpt lat="55.674025" lon="12.562282"><ele>6.0</ele></trkpt>
+<trkpt lat="55.673917" lon="12.561972"><ele>6.0</ele></trkpt>
+<trkpt lat="55.673697" lon="12.56134"><ele>5.25</ele></trkpt>
+<trkpt lat="55.673664" lon="12.561245"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673655" lon="12.561218"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673522" lon="12.561128"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673444" lon="12.561254"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673384" lon="12.561368"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673314" lon="12.561431"><ele>5.0</ele></trkpt>
+<trkpt lat="55.673255" lon="12.561475"><ele>5.0</ele></trkpt>
+<trkpt lat="55.67205" lon="12.562188"><ele>4.0</ele></trkpt>
+<trkpt lat="55.671991" lon="12.562236"><ele>4.0</ele></trkpt>
+<trkpt lat="55.671691" lon="12.562532"><ele>3.0</ele></trkpt>
 </trkseg></trk></gpx>
