@@ -13,7 +13,7 @@
       if(!j||!j.thumbnail||!j.originalimage) return;
       var orig=clean(j.originalimage.source), thumb=clean(j.thumbnail.source);
       if(orig.indexOf('/wikipedia/commons/')<0) return;   // alleen Commons
-      var file=decodeURIComponent(orig.split('/').pop());
+      var parts=orig.split('/'); var file=decodeURIComponent(orig.indexOf('/thumb/')>=0?parts[parts.length-2]:parts[parts.length-1]);
       var big=thumb.replace(/\/\d+px-/,'/960px-');
       if(j.originalimage.width && j.originalimage.width<=960) big=orig;
       var img=fig.querySelector('img');
