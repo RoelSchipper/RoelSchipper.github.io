@@ -1,0 +1,17 @@
+
+.table-wrapper{overflow-x:auto;width:100%}
+.daynav{display:flex;gap:1.5rem;flex-wrap:wrap;font-size:1.2rem;margin:1rem 0 2rem;width:55%}
+.daynav a{text-decoration:none}
+table.days,table.tt{border-collapse:collapse;font-family:et-book,Palatino,'Book Antiqua',serif;font-size:1.35rem;width:100%;margin:1rem 0}
+table.tt{width:55%}
+table.days th,table.days td,table.tt th,table.tt td{border-bottom:1px solid #ccc;padding:.25rem .5rem;text-align:left;vertical-align:top}
+table.days td.n,table.days th.n{text-align:right}
+table.days tr.rust td{color:#666;font-style:italic}
+table.days tr.trein td{background:#f3f0e4}
+figure.wp{display:none}
+figure.wp.ok{display:block}
+figure.wp img{width:100%}
+.credit{display:block;font-size:.9rem;color:#666;margin-top:.3rem}
+section ul{width:50%}
+.colofon{font-size:1.1rem;color:#666;width:55%;margin-top:4rem}
+@media (max-width:760px){.daynav,table.tt,section ul,.colofon{width:100%}}
