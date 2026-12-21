@@ -16,7 +16,7 @@
       var file=decodeURIComponent(orig.split('/').pop());
       var big=thumb.replace(/\/\d+px-/,'/960px-');
       if(j.originalimage.width && j.originalimage.width<=960) big=orig;
-      var img=fig.querySelector('img'); img.loading='lazy';
+      var img=fig.querySelector('img');
       img.onload=function(){fig.classList.add('ok');var s=sec(fig);if(s){s.classList.remove('wait');}};
       img.onerror=function(){if(img.src!==thumb){img.src=thumb;}};
       img.src=big;
