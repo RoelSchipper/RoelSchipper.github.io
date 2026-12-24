@@ -61,9 +61,9 @@
 </main>
 
 <footer class="wrap">
-  Background reading on structural safety: the open textbook
+  <span id="reading">Background reading on structural safety: the open textbook
   Schipper, R., Pasterkamp, S., Snijder, A., Schuurman, M., Ravenshorst, G., Meinema, G., van Vliet, N. &amp; van den Boogaard, M. (2026).
-  <a href="https://teachbooks.io/Structural_Design_Essentials/main/" target="_blank" rel="noopener"><em>Structural Design Essentials</em></a>. Delft University of Technology.<br>
+  <a href="https://teachbooks.io/Structural_Design_Essentials/main/" target="_blank" rel="noopener"><em>Structural Design Essentials</em></a>. Delft University of Technology.<br></span>
   The tools are simplified models meant for learning, not for design calculations.
   · <a href="https://github.com/RoelSchipper/RoelSchipper.github.io" target="_blank" rel="noopener">Source on GitHub</a>
 </footer>
@@ -96,6 +96,8 @@
         </div>
       </a>`).join('');
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === active));
+    // the reading tip is about structural safety, so show it only where those tools are listed
+    document.getElementById('reading').hidden = !['All', 'Structural reliability'].includes(active);
   }
   filters.innerHTML = cats.map(c => `<button type="button" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   filters.addEventListener('click', e => {
