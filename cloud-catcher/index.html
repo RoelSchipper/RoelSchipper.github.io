@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Cloud Catcher play-along</title>
-<meta name="description" content="A practice page for acoustic guitar, made for learning Cloud Catcher by Mike Dawes with your own copy of the tab. Tab, recording and song data are not included.">
+<html lang="en"><head><meta charset="utf-8"><title>Guitar play-along</title>
+<meta name="description" content="Practise acoustic guitar with a tab that scrolls in time, a guitar neck, slow motion and loops. Lágrima by Tárrega is free to play. Cloud Catcher by Mike Dawes works with your own copy of the tab, which is not included.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap">
 <style>
@@ -14,18 +14,18 @@ button,select,.file{font:inherit;font-weight:500;min-height:44px;border:0;border
 .go{background:var(--deep);color:var(--on)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body><div id="app">
 <style>
 header{padding-block:22px 14px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:700}
-header p{margin:0}
-#stage{position:relative;background:#fff;color:#071a30;height:408px;overflow:hidden;touch-action:pan-y;cursor:grab}
-#stage.tab{height:192px}
+header p{margin:0}.pk{display:flex;gap:10px;align-items:center;max-width:100%}#pick{max-width:100%}
+#stage{position:relative;background:#fff;color:#071a30;height:var(--h,408px);overflow:hidden;touch-action:pan-y;cursor:grab}
+#stage.tab{height:var(--th,192px)}
 #strip{position:absolute;left:0;top:0;will-change:transform}
 #stage.tab #strip{top:-215px}
 #strip img{position:absolute;top:0;max-width:none;user-select:none}
 #hot{position:absolute;width:30px;top:274px;height:82px;border-radius:8px;background:#ffd400;mix-blend-mode:multiply}
-#strip .hit{position:absolute;top:376px;transform:translateX(-50%);background:#0b3a6b;color:#fff;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:500}
+#strip .hit{position:absolute;bottom:0;transform:translateX(-50%);background:#0b3a6b;color:#fff;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:500}
 #line{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--red)}
 #count{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:700;color:var(--red);pointer-events:none}
 #open{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:16px;background:repeating-linear-gradient(#0000 0 46px,#c9d6e2 46px 48px) 0 20px #fff}
@@ -36,7 +36,7 @@ header p{margin:0}
 #open [hidden]{display:none!important}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<header class="w"><h1>Cloud Catcher</h1><p id="sub">Tuned C G D G A D</p></header>
+<header class="w"><div><h1 id="title"></h1><p id="sub"></p></div><div class="pk"><label for="pick">Song</label><select id="pick"></select></div></header>
 <div id="stage"><div id="strip"><div id="hot" hidden></div></div><div id="line" hidden></div><div id="count" aria-live="off"></div>
 <div id="open"><p id="msg">Loading…</p><label class="file" id="plab" hidden>Choose the PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label><label class="file" id="dlab" hidden>I have the song data<input type="file" id="data" accept="application/json,.json"></label><p id="buy">No tab yet? <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Buy the official tab and MP3 from Mike Dawes</a> or <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen on Spotify</a></p></div></div>
 <style>
@@ -96,37 +96,36 @@ header p{margin:0}
 <p class="key"><span class="k0">the same in both</span> <span class="ka" id="keyA"></span> <span class="kb" id="keyB"></span> <span>◇ = harmonic</span> <span>Outlined = same fret, but a harmonic in that colour’s version only</span></p>
 <div id="rows"></div>
 </section>
-<div class="r"><label for="tim">Timing</label><select id="tim"><option value="rec">As on the recording</option><option value="wr">Strict, as written</option></select></div>
+<div class="r" id="timr"><label for="tim">Timing</label><select id="tim"><option value="rec">As on the recording</option><option value="wr">Strict, as written</option></select></div>
 <div class="r"><label for="sp">Speed</label><input id="sp" type="range" min="20" max="100" step="5" value="50"><output id="spo" for="sp"></output></div>
 <div class="r"><label class="t"><input type="checkbox" id="lp">Loop</label><label for="la">from bar</label><select id="la"></select><label for="lb">to</label><select id="lb"></select><button id="lpart">Loop part</button></div>
 <div class="r"><label class="t"><input type="checkbox" id="met">Metronome</label><label class="t"><input type="checkbox" id="cin" checked>Count-in</label><label class="t"><input type="checkbox" id="tab">Tab lines only</label><label class="t"><input type="checkbox" id="neckon" checked>Guitar neck</label><button id="other" hidden>Use another PDF</button><button id="full" hidden>Load the song data</button></div>
 <div class="r"><label for="rev">Reverb</label><input id="rev" type="range" min="0" max="100" step="5" value="40"><output id="revo" for="rev"></output></div>
 </div>
-<div id="notes"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The official tab and MP3 are part of the <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Galactic Acid Tab Bundle</a> on his website. You can also <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen to the song on Spotify</a>, but the page can’t play Spotify itself. The tab, the recording and the full song data are not included. With your own tab you can try bars 1–4 here; the tuner works without any files. Your files are only read in your browser and are never uploaded.</p>
+<div id="notes"><div id="nfree"><p>Lágrima is by Francisco Tárrega (1852–1909) and is in the public domain. The tab was made for this page after <a href="https://github.com/yawnoc/guitar" target="_blank" rel="noopener">the free (CC0) edition by Conway</a>. You may <a href="lagrima.pdf" download>download it</a>, print it and share it.</p></div><div id="ncc"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The official tab and MP3 are part of the <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Galactic Acid Tab Bundle</a> on his website. You can also <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen to the song on Spotify</a>, but the page can’t play Spotify itself. The tab, the recording and the full song data are not included. With your own tab you can try bars 1–4 here; the tuner works without any files. Your files are only read in your browser and are never uploaded.</p><p>“Original recording” plays your own MP3 at the chosen speed without changing the pitch. Below about 40% it starts to sound grainy; the page’s own guitar stays clear.</p></div>
 <p>On the guitar neck, every string that is being played lights up: blue for an open string, yellow for a fretted note or harmonic. The dot shows the fret number. Dashed dots are what comes next. A diamond is a harmonic: touch the string lightly right above that fret. The thinnest string is on top, as in the tab.</p>
-<p>“Original recording” plays your own MP3 at the chosen speed without changing the pitch. Below about 40% it starts to sound grainy; the page’s own guitar stays clear.</p>
 <p>Space plays and pauses. The left and right arrow keys move one bar. You can also drag the music: if it was playing, it carries on from where you let go.</p>
 </div>
 </main>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-<script>{
-const $=i=>document.getElementById(i),K=1.4,UP=200,H=269,GAP=9.64;
-// The song itself is not part of this page. As a teaser, the timing of the pick-up and bars 1 to 4 is included (when notes fall, not which notes:
-// those are read from the player's own tab). The rest comes from a separate song data file that the player opens.
-const DKEY='cc-song',TEASER={"BARS":[{"n":0,"p":1,"y":417.9,"u":166,"a":108,"b":179.3,"c":[122,0,137,0.5,152,1,166,1.5]},{"n":1,"p":1,"y":417.9,"u":166,"a":179.3,"b":373.3,"c":[218,0,271,1.85,285,1.92,300,2]},{"n":2,"p":1,"y":417.9,"u":166,"a":373.3,"b":639.8,"c":[399,0,411,0.08,436,0.16,513,1.5,526,1.75,539,2,564,2.5,590,3,616,3.5,628,3.75]},{"n":3,"p":1,"y":417.9,"u":166,"a":639.8,"b":858.5,"c":[675,0,810,3,833,3.5]},{"n":4,"p":1,"y":677.6,"u":146,"a":78,"b":295.1,"c":[101,0,175,1.5,185,1.9,202,2,224,2.5,248,3,272,3.5]}],"ORDER":[0,1,2,3,4],"REC":[0.0,0.36,0.65,0.85,1.09,2.95,3.04,3.14,4.66,4.75,4.85,6.22,6.4,6.61,6.98,7.42,7.83,8.1,8.42,11.04,11.45,11.8,13.15,13.44,13.57,13.93,14.32,14.54],"REC_END":15.13,"T0":0.33,"ROLL":{"1:218":0.17,"3:675":0.25},"PARTS":[["Intro",0]],"GHOST":[],"GHOSTBARS":[],"LEN":{"0":2},"TEMPO":[[0,80]],"CAPO":[1e9,0,0],"PM":[],"RUB":null,"LOW":["K"],"pages":1,"minNotes":20,"duration":422.7,"notes":[]};
-const clean=(k,v)=>typeof v=='string'?v.replace(/[<>&"'`]/g,''):v;
-let SONG=null;try{SONG=JSON.parse(localStorage.getItem(DKEY),clean)}catch(e){}
-const S0=SONG||TEASER,{BARS,ORDER,PARTS,REC,REC_END,ROLL}=S0;
-const NB=ORDER.length-1,BAR=n=>BARS[n],LEN=n=>S0.LEN[n]||4,TEMPO=n=>S0.TEMPO.filter(t=>n>=t[0]).pop()[1];
+<script>
+const HTML0=document.getElementById('app').innerHTML;let quit=()=>{};
+function main(S0,SONG){const ac=new AbortController;
+const $=i=>document.getElementById(i),K=1.4,UP=200,GAP=S0.GAP||9.64,H=Math.round(UP+5*GAP+21),U=S0.U||1,CIN=S0.CIN||4,FREE=!!S0.pdf,BL=S0.TUN?5*GAP+9:H-UP;
+const {BARS,ORDER,PARTS,REC,REC_END,ROLL}=S0;
+const NB=ORDER.length-1,BM=Object.fromEntries(BARS.map(b=>[b.n,b])),BAR=n=>BM[n],LEN=n=>S0.LEN[n]||4,TEMPO=n=>S0.TEMPO.filter(t=>n>=t[0]).pop()[1];
 const PASS=ORDER.map((n,i)=>ORDER.slice(0,i).filter(m=>m==n).length),num=i=>ORDER[i]?ORDER[i]+(PASS[i]?'↻':''):'Pre';
 const barName=i=>!ORDER[i]?'Pick-up':'Bar '+ORDER[i]+(PASS[i]?PASS[i]>1?` (repeat ${PASS[i]})`:' (repeat)':'');
-const FIRST=n=>ORDER.indexOf(n),PI=PARTS.map(p=>FIRST(p[1])),partOf=i=>{let k=PARTS.length-1;while(PI[k]>i)k--;return k},partEnd=k=>k+1<PARTS.length?PI[k+1]-1:NB;
-const OPEN=[62,57,55,50,43,36],BT=[0];ORDER.forEach((n,i)=>BT.push(BT[i]+LEN(n)));const LAST=BT[NB+1],barAt=i=>BT[i];
+const FIRST=n=>ORDER.indexOf(n),PI=PARTS.map(p=>p[2]??FIRST(p[1])),partOf=i=>{let k=PARTS.length-1;while(PI[k]>i)k--;return k},partEnd=k=>k+1<PARTS.length?PI[k+1]-1:NB;
+const OPEN=S0.TUN||[62,57,55,50,43,36],TUNING=S0.tuning||'C G D G A D',NAMES=TUNING.split(' ').reverse(),HM=f=>({12:12,7:19,19:19,5:24,24:24,4:28,9:28,16:28,3:31,2:36,10:34,15:34})[Math.round(f)]||12,
+ BT=[0];ORDER.forEach((n,i)=>BT.push(BT[i]+LEN(n)));const LAST=BT[NB+1],barAt=i=>BT[i];
 const CAPO=(n,b)=>n>S0.CAPO[0]||n==S0.CAPO[0]&&b>=S0.CAPO[1]?S0.CAPO[2]:0;
 // palm mute: from bar, to bar, from x, to x, thickest strings from
 const PM=(n,x,s)=>S0.PM.some(r=>n>=r[0]&&n<=r[1]&&x>=r[2]&&x<=r[3]&&s>=r[4]);
-const GHOST=new Set(S0.GHOST),SOFT=n=>S0.GHOSTBARS.includes(n);
+const MUTE=new Set(S0.MUTE||[]),GHOST=new Set(S0.GHOST),SOFT=n=>S0.GHOSTBARS.includes(n);
+const SK=S0.key?':'+S0.key:'';if(S0.speed)$('sp').value=S0.speed;$('title').textContent=S0.title||'Cloud Catcher';$('sub').textContent='Tuned '+TUNING;
 const cols=[],HITS=[],SEG=[];let off=0;
 ORDER.forEach((n,i)=>{const s=BAR(n);SEG.push({x:off*K,w:(s.b-s.a)*K,n});for(let k=0;k<s.c.length;k+=2)cols.push({n:[],num:n,bar:i,px:s.c[k],b:s.c[k+1],x:(off+s.c[k]-s.a)*K,t:BT[i]+s.c[k+1],ghost:SOFT(n)||GHOST.has(n+':'+s.c[k+1]),cap:CAPO(n,s.c[k+1])});
  for(const[x,b,l]of s.h||[])HITS.push({x:(off+x-s.a)*K,t:BT[i]+b,l});off+=s.b-s.a});
@@ -137,7 +136,7 @@ const SEC=[0];ORDER.forEach((n,i)=>SEC.push(SEC[i]+LEN(n)*60/TEMPO(n)));
 const lerp=(f,g,v,ef,eg)=>{let i=cols.findIndex(c=>c[f]>v);if(i<0)i=cols.length;const a=cols[i-1]||cols[0],b=cols[i]||{[f]:ef,[g]:eg};return a[g]+(b[g]-a[g])*Math.max(0,Math.min(1,(v-a[f])/(b[f]-a[f])))};
 const b2q=b=>lerp('t','q',b,LAST,END_Q),q2b=q=>lerp('q','t',q,END_Q,LAST);
 const setClock=r=>{rec=r;cols.forEach(c=>c.q=r?c.r:SEC[c.bar]+c.b*60/TEMPO(c.num));END_Q=r?REC_END:SEC[NB+1];B=ORDER.map((n,i)=>r?b2q(BT[i]):SEC[i]);B.push(END_Q);HITS.forEach(h=>h.q=b2q(h.t));
- BEATS=[];ORDER.forEach((n,i)=>{for(let k=0;k<LEN(n);k++)BEATS.push([b2q(BT[i]+k),!k])});RUB=[];if(S0.RUB){const u=B[FIRST(S0.RUB[0])],v=b2q(BT[FIRST(S0.RUB[1])]+S0.RUB[2]);for(let t=u;t<v;t+=.17)RUB.push([t,.02+.07*Math.sin(Math.PI*(t-u)/(v-u))])}};setClock(true);
+ BEATS=[];ORDER.forEach((n,i)=>{for(let k=0;k<LEN(n)-.01;k+=U)BEATS.push([b2q(BT[i]+k),!k])});RUB=[];if(S0.RUB){const u=B[FIRST(S0.RUB[0])],v=b2q(BT[FIRST(S0.RUB[1])]+S0.RUB[2]);for(let t=u;t<v;t+=.17)RUB.push([t,.02+.07*Math.sin(Math.PI*(t-u)/(v-u))])}};setClock(true);
 const barOf=q=>{let i=NB;while(i&&B[i]>q+1e-6)i--;return i};
 const xAt=q=>lerp('q','x',q,END_Q,W),tAt=x=>Math.min(END_Q-.01,lerp('x','q',x,W,END_Q));
 let pos=0,ready=false,playing=false,ctx,out,gtr,wet,v0=0,t0=0,p0=0,sched=0,timer,live=[];
@@ -147,15 +146,16 @@ let looping=false;const range=()=>solo||RG,setRange=()=>{looping=$('lp').checked
 PARTS.forEach(([t,n],k)=>{const b=document.createElement('button');b.textContent=t;b.title=n?'Start at bar '+n:'Start at the pick-up';b.onclick=()=>seek(B[PI[k]]);$('parts').append(b);
  for(const s of ['la','lb']){const g=document.createElement('optgroup');g.label=t;for(let i=PI[k];i<=partEnd(k);i++)g.append(new Option(i?ORDER[i]+(PASS[i]?' (repeat'+(PASS[i]>1?' '+PASS[i]:'')+')':''):'Pick-up',i));$(s).append(g)}});
 for(let i=0;i<=NB;i++){const b=document.createElement('button');b.textContent=num(i);b.title=barName(i);b.onclick=()=>seek(B[i]);$('map').append(b)}
-$('la').value=Math.min(1,NB);$('lb').value=Math.min(4,NB);
+$('la').value=ORDER[0]?0:1;$('lb').value=Math.min(ORDER[0]?3:4,NB);
 const KEY='cc-playalong',ids=['sp','lp','la','lb','src','met','cin','tab','rev','tim','neckon'];
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(i=>{if(i in s)$(i).type=='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).type=='checkbox'?$(i).checked:$(i).value]))))}catch(e){}};
-for(const h of HITS){const d=document.createElement('span');d.className='hit';d.textContent=h.l;d.style.left=h.x+'px';$('strip').append(d)}
-const cells=[...$('map').children];
-function labels(){setRange();const k=partOf(barOf(pos));$('spo').textContent=$('sp').value+(rec?'% of the recording':'%, '+Math.round(TEMPO(ORDER[barOf(pos)])*speed())+' beats/min');cells.forEach((c,i)=>{c.classList.toggle('in',looping&&B[i]>=RG[0]&&B[i]<RG[1]);c.hidden=partOf(i)!=k});[...$('parts').children].forEach((c,i)=>{c.classList.toggle('at',i==k);c.setAttribute('aria-pressed',i==k)});$('lpart').textContent='Loop '+PARTS[k][0];$('stage').classList.toggle('tab',$('tab').checked);$('neck').toggleAttribute('hidden',!$('neckon').checked)}
+try{const s=JSON.parse(localStorage.getItem(KEY+SK)||'{}');ids.forEach(i=>{if(i in s)$(i).type=='checkbox'?$(i).checked=s[i]:$(i).value=s[i]})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY+SK,JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).type=='checkbox'?$(i).checked:$(i).value]))))}catch(e){}};
+for(const h of HITS){const d=document.createElement('span');d.className='hit';d.style.top=H*K-1+'px';d.style.bottom='auto';d.textContent=h.l;d.style.left=h.x+'px';$('strip').append(d)}
+if(FREE){$('src').querySelector('[value=mp3]').remove();if(!$('src').value)$('src').value='syn';$('timr').hidden=true;$('other').remove()}
+const cells=[...$('map').children];$('stage').style.setProperty('--h',Math.round(H*K)+31+'px');$('stage').style.setProperty('--th',Math.round((H-UP)*K)+95+'px');$('hot').style.height=(5*GAP+10)*K+'px';
+function labels(){setRange();const k=partOf(barOf(pos));$('spo').textContent=$('sp').value+(FREE?'%, '+Math.round(TEMPO(1)/U*speed())+' beats/min':rec?'% of the recording':'%, '+Math.round(TEMPO(ORDER[barOf(pos)])/U*speed())+' beats/min');cells.forEach((c,i)=>{c.classList.toggle('in',looping&&B[i]>=RG[0]&&B[i]<RG[1]);c.hidden=partOf(i)!=k});[...$('parts').children].forEach((c,i)=>{c.classList.toggle('at',i==k);c.setAttribute('aria-pressed',i==k)});$('lpart').textContent='Loop '+PARTS[k][0];$('stage').classList.toggle('tab',$('tab').checked);$('neck').toggleAttribute('hidden',!$('neckon').checked)}
 // guitar neck: thinnest string on top, like the tab; frets 0 to 19
-let NX=[],lastCol=-2;const NY=s=>24+(s-1)*28,NAMES=['D','A','G','D','G','C'];
+let NX=[],lastCol=-2;const NY=s=>24+(s-1)*28;
 function neckBase(){const w=$('neck').clientWidth||700,L=58,F=19,k=w<600?.15:.6,end=1-2**(-F/12);
  NX=Array.from({length:F+1},(_,n)=>L+(w-L)*((1-k)*n/F+k*(1-2**(-n/12))/end));const mid=n=>(NX[n-1]+NX[n])/2;
  let h=`<rect width="${L}" height="190" fill="#1d100b"/>`;
@@ -164,13 +164,13 @@ function neckBase(){const w=$('neck').clientWidth||700,L=58,F=19,k=w<600?.15:.6,
  for(let i=1;i<7;i++)h+=`<path d="M22 ${NY(i)}H${w}" stroke="${i<3?'#e6e6e6':'#cfa869'}" stroke-width="${.8+i*.42}"/><text x="11" y="${NY(i)}" fill="#f3ead8">${NAMES[i-1]}</text>`;
  $('neck').innerHTML=h+'<g id="nd"></g>';lastCol=-2}
 function dots(i){if(tun!=null)i='t'+tun;if(i===lastCol||!$('nd'))return;lastCol=i;const tone=q=>q.f||q.h?'#ffd400':'#4fd0ff',wire=q=>`<path d="M22 ${NY(q.s)}H${NX[19]}" stroke="${tone(q)}" stroke-width="13" opacity=".28"/><path d="M22 ${NY(q.s)}H${NX[19]}" stroke="${tone(q)}" stroke-width="${3+q.s*.35}"/>`;
- const cap=(tun==null&&cols[i]&&cols[i].cap)||0,at=(q,f)=>NX[Math.min(19,f+cap)];const mark=(q,now)=>{const y=NY(q.s),col=tone(q),st=now?`fill="${col}" stroke="#071a30" stroke-width="1.5"`:`fill="#3a2219" fill-opacity=".9" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"`,ink=now?'#071a30':col,r=now?11:9;
+ const cap=(tun==null&&cols[i]&&cols[i].cap)||0,at=(q,f)=>{const v=Math.min(19,f+cap),i=Math.floor(v);return NX[i]+(v>i?(NX[i+1]-NX[i])*(v-i):0)};const mark=(q,now)=>{const y=NY(q.s),col=tone(q),st=now?`fill="${col}" stroke="#071a30" stroke-width="1.5"`:`fill="#3a2219" fill-opacity=".9" stroke="${col}" stroke-width="2" stroke-dasharray="4 3"`,ink=now?'#071a30':col,r=now?11:9;
   const dia=(x,l)=>`<path d="M${x} ${y-r-2}L${x+r+2} ${y}L${x} ${y+r+2}L${x-r-2} ${y}Z" ${st}/>`+(now?`<text x="${x}" y="${y}" font-size="12" fill="${ink}">${l}</text>`:'');
   if(q.h)return dia(at(q,q.f),q.f);const x=q.f?(at(q,q.f-1)+at(q,q.f))/2:cap?at(q,0)-6:38;return `<circle cx="${x}" cy="${y}" r="${r}" ${st}/><text x="${x}" y="${y}" fill="${ink}" font-size="${now?14:12}">${q.f}</text>`+(q.ah?dia(at(q,q.ah),q.ah):'')};
  if(tun!=null){const l=tun?[{s:tun,f:0}]:[1,2,3,4,5,6].map(s=>({s,f:0}));$('nd').innerHTML=l.map(q=>wire(q)+mark(q,true)).join('');return}
  const c=cols[i],nx=cols[i+1],P=(l,now)=>l.filter(q=>!q.x).map(q=>mark(q,now)).join('')+(now?l.filter(q=>q.x).map(q=>`<text x="38" y="${NY(q.s)}" font-size="20" fill="#ff8d8d">×</text>`).join(''):''),same=q=>c&&c.n.some(z=>z.s==q.s&&z.f==q.f);$('nd').innerHTML=!ready?'':(cap?`<rect x="${NX[2]-13}" y="8" width="14" height="172" rx="5" fill="#8b9096" stroke="#111"/><text x="${NX[2]-6}" y="184" font-size="12" fill="#f3ead8">capo</text>`:'')+(c?c.n.filter(q=>!q.x).map(wire).join(''):'')+(nx?P(nx.n.filter(q=>!same(q)),false):'')+(c?P(c.n,true):'')}
 // tuner: tun is the string being checked (6 = thickest), 0 for all, null when silent
-const TN=[['D',62,'Same note as string 2 (A) pressed at fret 5.'],['A',57,'Same note as string 3 (G) pressed at fret 2.'],['G',55,'Same note as string 4 (D) pressed at fret 5.'],['D',50,'Same note as string 5 (G) pressed at fret 7.'],['G',43,'Same note as string 6 (C) pressed at fret 7.'],['C',36,'Start here: the other strings can be checked against this one.']];
+const TN=NAMES.map((n,i)=>{const d=OPEN[i]-OPEN[i+1];return[n,OPEN[i],i>4?'Start here: the other strings can be checked against this one.':`Same note as string ${i+2} (${NAMES[i+1]}) ${d?'pressed at fret '+d:'played open'}.`]});
 let tun=null,ttimer,tlive=[],wave;
 function tone(m,t,vol){if(!wave){const n=16,re=new Float32Array(n),im=new Float32Array(n);for(let h=1;h<n;h++)im[h]=Math.sin(Math.PI*h*.21)/h**1.1;wave=ctx.createPeriodicWave(re,im)}
  const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter(),hz=440*2**((m-69)/12);o.setPeriodicWave(wave);o.frequency.value=hz;f.type='lowpass';f.frequency.setValueAtTime(Math.min(4000,hz*14),t);f.frequency.exponentialRampToValueAtTime(Math.max(500,hz*4),t+1.5);
@@ -178,7 +178,7 @@ function tone(m,t,vol){if(!wave){const n=16,re=new Float32Array(n),im=new Float3
 function hush(){for(const[o,g]of tlive){g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.02);try{o.stop(ctx.currentTime+.12)}catch(e){}}}
 function tuneStop(){clearInterval(ttimer);if(tun!=null){hush();tun=null;lastCol=-2;tuneShow();draw()}}
 function tuneShow(){[...$('strs').children].forEach(b=>{const on=tun===0||tun==b.dataset.s;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- $('thint').textContent=tun==null?'Pick a string, or press Next string to go from the thickest to the thinnest. Pluck your own string while the note sounds.':tun?`String ${tun}, ${TN[tun-1][0]}. ${TN[tun-1][2]} If the two sounds wobble together, you are close: turn the peg slowly until the wobble stops.`:'All six open strings, thickest to thinnest: C G D G A D. Strum along slowly. If one note sours the chord, check that string on its own.'}
+ $('thint').textContent=tun==null?'Pick a string, or press Next string to go from the thickest to the thinnest. Pluck your own string while the note sounds.':tun?`String ${tun}, ${TN[tun-1][0]}. ${TN[tun-1][2]} If the two sounds wobble together, you are close: turn the peg slowly until the wobble stops.`:'All six open strings, thickest to thinnest: '+TUNING+'. Strum along slowly. If one note sours the chord, check that string on its own.'}
 async function tuneGo(n){if(playing)stop();clearInterval(ttimer);await audio();hush();tun=n;lastCol=-2;tuneShow();draw();
  const hit=()=>{hush();const t=ctx.currentTime+.05;if(n)tone(TN[n-1][1],t,.5);else for(let s=6;s;s--)tone(TN[s-1][1],t+(6-s)*.4,.28)};hit();
  ttimer=setInterval(()=>$('trep').checked?hit():tuneStop(),n?3600:6400)}
@@ -195,7 +195,7 @@ function draw(){const w=$('stage').clientWidth,line=Math.round(w*.5),x=xAt(pos);
  let ci=cols.findIndex(k=>k.q>pos+.001);ci=ci<0?cols.length-1:ci-1;const c=cols[ci];
  dots(ci);$('hot').hidden=!ready||!c;if(c)$('hot').style.left=c.x-15+'px';
  const b=barOf(pos);if(b!=lastBar){lastBar=b;labels();cells.forEach((e,i)=>e.classList.toggle('at',i==b));alike(ORDER[b])}
- $('now').textContent=PARTS[partOf(b)][0]+', '+barName(b).toLowerCase()+', beat '+(Math.floor(q2b(pos)-BT[b]+.001)+1)}
+ $('now').textContent=PARTS[partOf(b)][0]+', '+barName(b).toLowerCase()+', beat '+(Math.floor((q2b(pos)-BT[b])/U+.001)+1)}
 // sound: Karplus-Strong plucked string
 const bufs={};
 function pluck(m){if(bufs[m])return bufs[m];const sr=ctx.sampleRate,f=440*2**((m-69)/12),N=sr/f-.5,n=Math.floor(N),fr=N-n,len=Math.floor(sr*3.2),b=ctx.createBuffer(1,len,sr),d=b.getChannelData(0);
@@ -212,26 +212,26 @@ function thump(k,t){const low=S0.LOW.includes(k)?70:k=='H'?95:k=='TP'||k=='TP2'?
  const L=ctx.sampleRate*.05|0,b=ctx.createBuffer(1,L,ctx.sampleRate),d=b.getChannelData(0),s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),v=ctx.createGain();for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(L*.18));f.type='bandpass';f.frequency.value=low?700:1800;f.Q.value=.7;v.gain.value=low?.16:.2;s.buffer=b;s.connect(f).connect(v).connect(gtr);s.start(t);live.push(s)}
 function click(t,hi){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hi?1600:1050;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(out);o.start(t);o.stop(t+.06);live.push(o)}
 const setRev=()=>{$('revo').textContent=+$('rev').value?$('rev').value+'%':'Off';if(wet)wet.gain.setTargetAtTime($('rev').value/100*1.3,ctx.currentTime,.03)};
-const bt=()=>60/TEMPO(ORDER[barOf(p0)]); // length of one count-in beat on the running clock
+const bt=()=>60*U/TEMPO(ORDER[barOf(p0)]); // length of one count-in beat on the running clock
 const virt=()=>v0+(ctx.currentTime-t0)*bps0;let bps0=1;
 const loops=()=>looping&&!solo;const real=v=>{const[S,E]=range();return !loops()||v<E?v:S+(v-S)%(E-S)};
 function eachV(e,a,b,f){const[S,E]=range();if(!loops()){if(e>=a&&e<b&&e<E&&e>=p0)f(e);return}
  const L=E-S;for(let k=Math.max(0,Math.floor((a-e)/L));e+k*L<b;k++){const v=e+k*L;if(v>=a&&(k?e>=S&&e<E:e<E&&e>=p0))f(v)}}
 function tick(){sync();const a=sched,b=virt()+.18*bps0;if(b<=a)return;sched=b;const at=v=>Math.max(ctx.currentTime,t0+(v-v0)/bps0);
- for(let i=0;i<4;i++){const v=p0-(4-i)*bt();if(v>=v0-.001&&v>=a&&v<b)click(at(v),!i)}
+ for(let i=0;i<CIN;i++){const v=p0-(CIN-i)*bt();if(v>=v0-.001&&v>=a&&v<b)click(at(v),!i)}
  if($('met').checked)for(const[g,d]of BEATS)eachV(g,a,b,v=>click(at(v),d));
  if($('src').value=='syn'){for(const h of HITS)eachV(h.q,a,b,v=>thump(h.l,at(v)));for(const[g,u]of RUB)eachV(g,a,b,v=>{for(const m of[45,52,57,59])note(m,at(v)+Math.random()*.05,u,false,true)});
   for(const c of cols)if(c.q<b-0||looping)eachV(c.q,a,b,v=>{const l=c.n.filter(q=>!q.x),g=l.length?l.every(q=>q.g):false,hs=l.filter(q=>q.h).length;l.sort((x,y)=>(y.s-x.s)*(g?-1:1));const mute=c.n.some(q=>q.x)&&!l.length;if(mute)thump('X',at(v));
-   l.forEach((q,i)=>note(q.m,at(v)+i*(rec&&c.roll?c.roll/Math.max(1,l.length-1)/speed():l.length>3?.012:.022),(q.g?.13:q.h?hs>1?.075:.16:l.length>4?.22:.3)*(q.s>4?1.15:1),q.h,PM(c.num,c.px,q.s)))})}}
-const T0=S0.T0,song=new Audio;song.preload='auto';song.preservesPitch=true;let has=false,at0=0;
+   l.forEach((q,i)=>note(q.m,at(v)+i*(rec&&c.roll?c.roll/Math.max(1,l.length-1)/speed():l.length>3?.012:.022),(q.g?.13:q.h?hs>1?.075:.16:l.length>4?.22:.3)*(q.s>4?1.15:1),q.h,PM(c.num,c.px,q.s)||MUTE.has(c.num+':'+c.b)))})}}
+const FK=S0.key&&!FREE?':'+S0.key:'',T0=S0.T0,song=new Audio;song.preload='auto';song.preservesPitch=true;let has=false,at0=0;
 const real1=()=>$('src').value=='mp3';
 function sync(){if(!real1()||!playing)return;const v=virt();if(v<p0){at0=0;return}
  const r=real(v);if(song.paused&&!at0){at0=1;song.currentTime=p0+T0;song.playbackRate=speed();song.play().catch(()=>{stop();$('mmsg').textContent='The browser blocked the sound. Press Play again.'});return}
  if(song.paused||song.seeking||song.readyState<3)return;const q=song.currentTime-T0;let d=q-r;
  if(loops()&&Math.abs(d)>.3){const L=RG[1]-RG[0];if(Math.abs(d-L)<.3||q>=RG[1]){song.currentTime=r+T0;return}}
  v0+=Math.abs(d)>.12?d:d*.15}
-function frame(){if(!playing)return;const v=virt(),E=range()[1];if(v<p0){pos=p0;$('count').textContent=Math.min(4,Math.floor((v-p0)/bt()+4)+1)}else{$('count').textContent='';if(!loops()&&v>=E){const s=solo;stop();pos=s?s[0]:0;draw();return}pos=real(v)}draw();requestAnimationFrame(frame)}
-function begin(count){live.forEach(s=>{try{s.stop()}catch(e){}});live=[];const[S,E]=range();if((solo||looping)&&(pos<S-1e-6||pos>=E))pos=S;bps0=bps();p0=pos;v0=pos-(count?4*bt():0);t0=ctx.currentTime+.08;sched=v0-.001;song.pause();at0=0;clearInterval(timer);timer=setInterval(tick,30);tick()}
+function frame(){if(!playing)return;const v=virt(),E=range()[1];if(v<p0){pos=p0;$('count').textContent=Math.min(CIN,Math.floor((v-p0)/bt()+CIN)+1)}else{$('count').textContent='';if(!loops()&&v>=E){const s=solo;stop();pos=s?s[0]:0;draw();return}pos=real(v)}draw();requestAnimationFrame(frame)}
+function begin(count){live.forEach(s=>{try{s.stop()}catch(e){}});live=[];const[S,E]=range();if((solo||looping)&&(pos<S-1e-6||pos>=E))pos=S;bps0=bps();p0=pos;v0=pos-(count?CIN*bt():0);t0=ctx.currentTime+.08;sched=v0-.001;song.pause();at0=0;clearInterval(timer);timer=setInterval(tick,30);tick()}
 async function audio(){ctx??=new (window.AudioContext||window.webkitAudioContext)();if(!out){out=ctx.createGain();const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=3;lim.attack.value=.01;lim.connect(ctx.destination);out.connect(lim);
   // guitar body: warm lows, rolled-off treble, then reverb
   gtr=ctx.createGain();let e=gtr;for(const[type,fr,q,g]of[['peaking',110,1.2,3],['peaking',210,1.4,2.5],['peaking',2500,.8,-4],['lowpass',3400,.5,0]]){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=fr;b.Q.value=q;b.gain.value=g;e.connect(b);e=b}
@@ -250,14 +250,14 @@ $('sp').oninput=()=>{labels();save();if(!playing)return;if(real1()&&at0){v0=virt
 function sound(){const m=real1();$('mpick').hidden=!m||has;$('mmsg').textContent=m?has?'Your MP3 is ready.':'Your MP3 stays on this device.':'';$('tim').disabled=m;$('rev').disabled=m;if(m&&!rec){$('tim').value='rec';$('tim').onchange()}}
 function useSong(f,keep){const u=URL.createObjectURL(f);song.onerror=()=>{if(!song.src)return;has=false;sound();$('mmsg').textContent='This file could not be played. Choose the MP3 of the song.'};
  song.onloadedmetadata=()=>{if(Math.abs(song.duration-S0.duration)>4){has=false;song.onerror=null;song.removeAttribute('src');sound();$('mmsg').textContent='This file has a different length than the studio recording, so the tab would not match. Choose the MP3 of the studio recording.';return}
-  has=true;sound();if(keep)store('readwrite',o=>o.put(f,'mp3')).catch(()=>{})};song.src=u}
+  has=true;sound();if(keep)store('readwrite',o=>o.put(f,'mp3'+FK)).catch(()=>{})};song.src=u}
 $('mp3').onchange=e=>{const f=e.target.files[0];if(f)useSong(f,true);e.target.value=''};
 for(const i of ids.slice(1))$(i).onchange=()=>{if(+$('lb').value<+$('la').value)$(i=='la'?'lb':'la').value=$(i).value;labels();save();if(playing&&['lp','la','lb','met'].includes(i))begin(false);draw()};
 addEventListener('keydown',e=>{if(!ready||/SELECT/.test(e.target.tagName)||e.target.type=='range')return;if(e.code=='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();$('play').click()}
- if(e.key=='ArrowRight')seek(B[Math.min(NB,barOf(pos)+1)]);if(e.key=='ArrowLeft'){const b=barOf(pos);seek(B[pos-B[b]>.5?b:Math.max(0,b-1)])}});
+ if(e.key=='ArrowRight')seek(B[Math.min(NB,barOf(pos)+1)]);if(e.key=='ArrowLeft'){const b=barOf(pos);seek(B[pos-B[b]>.5?b:Math.max(0,b-1)])}},{signal:ac.signal});
 let drag=null;$('stage').addEventListener('pointerdown',e=>{if(!ready)return;drag={x:e.clientX,at:0,go:playing,moved:false};$('stage').setPointerCapture(e.pointerId)});
 $('stage').addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Math.abs(e.clientX-drag.x)<4)return;drag.moved=true;drag.x=e.clientX;if(drag.go)stop();drag.at=xAt(pos)}seek(tAt(drag.at-(e.clientX-drag.x)))});for(const x of ['pointerup','pointercancel'])$('stage').addEventListener(x,()=>{const d=drag;drag=null;if(d&&d.moved&&d.go)start(false)});
-let cw=0;const ro=new ResizeObserver(()=>{neckBase();draw();if(cw!=innerWidth){cw=innerWidth;show(only)}});ro.observe($('stage'));
+let cw=0;const ro=new ResizeObserver(()=>{neckBase();draw();if(cw!=innerWidth){cw=innerWidth;show(only)}});ro.observe($('stage'));quit=()=>{stop();ac.abort();ro.disconnect();if(song.src){URL.revokeObjectURL(song.src);song.onerror=null;song.removeAttribute('src')}if(ctx)ctx.close()};
 // compare parts: lay two versions of a bar over each other
 const same=(a,b)=>a.s==b.s&&Math.abs(a.b-b.b)<.07,tech=o=>o.h||o.ah?'h':o.x?'x':'';
 function diff(i,j){const A=BAR(i).notes,Z=BAR(j).notes,used=new Set,eq=[],tc=[],a=[];for(const o of A){const k=Z.findIndex((z,k)=>!used.has(k)&&same(o,z)&&(o.x?z.x:!z.x&&z.f==o.f));if(k<0)a.push(o);else{used.add(k);(tech(o)==tech(Z[k])?eq:tc).push([o,Z[k]])}}
@@ -297,37 +297,55 @@ $('rows').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(playing
 // remember the PDF in this browser only
 const store=(mode,f)=>new Promise((ok,no)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=no;r.onsuccess=()=>{const q=f(r.result.transaction('f',mode).objectStore('f'));q.onsuccess=()=>ok(q.result);q.onerror=no}});
 async function load(data,keep){$('msg').textContent='Reading the tab…';
- try{const copy=data.slice(0),doc=await pdfjsLib.getDocument({data:new Uint8Array(data),isEvalSupported:false}).promise,dpr=Math.min(2,devicePixelRatio||1),q=K*dpr;
+ try{const copy=data.slice(0),doc=await pdfjsLib.getDocument({data:new Uint8Array(data),isEvalSupported:false}).promise;if(ac.signal.aborted)return;const dpr=Math.min(2,devicePixelRatio||1),q=K*dpr;
   for(const n in URLS)URL.revokeObjectURL(URLS[n]);for(const n in URLS)delete URLS[n];for(const m of SHOWN.values())m.remove();SHOWN.clear();for(const b of BARS)b.notes=[];let hit=0;
   for(let pn=1;pn<=S0.pages;pn++){if(pn>doc.numPages)throw new Error('match');$('msg').textContent=`Reading the tab: page ${pn} of ${S0.pages}`;const pg=await doc.getPage(pn),vp=pg.getViewport({scale:q}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
    const g=cv.getContext('2d');await pg.render({canvasContext:g,viewport:vp}).promise;const ph=vp.height/q,items=[];
-   for(const it of(await pg.getTextContent()).items){const r=it.str.trim();if(!/^([\d<>()]+|X)$/.test(r))continue;const z=Math.abs(it.transform[3]||10);items.push({x:it.transform[4],w:it.width,r,z,y:ph-it.transform[5]-z*.36})}
+   for(const it of(await pg.getTextContent()).items){const r=it.str.trim();if(!/^([\d<>().]+|\(?X\)?)$/.test(r))continue;const z=Math.abs(it.transform[3]||10);items.push({x:it.transform[4],w:it.width,r,z,y:ph-it.transform[5]-z*.36})}
    for(const s of BARS)if(s.p==pn){const c=document.createElement('canvas'),w=s.b-s.a;c.width=Math.ceil(w*q);c.height=H*q;const d=c.getContext('2d');
-    d.drawImage(cv,s.a*q,(s.y-s.u)*q,w*q,(H-UP+s.u)*q,0,(UP-s.u)*q,w*q,(H-UP+s.u)*q);for(const[x0,x1,t]of s.w||[])d.clearRect((x0-s.a)*q,(UP+t)*q,(x1-x0)*q,40*q);
+    d.drawImage(cv,s.a*q,(s.y-s.u)*q,w*q,(BL+s.u)*q,0,(UP-s.u)*q,w*q,(BL+s.u)*q);for(const[x0,x1,t]of s.w||[])d.clearRect((x0-s.a)*q,(UP+t)*q,(x1-x0)*q,40*q);
     URLS[s.n]=URL.createObjectURL(await new Promise(ok=>c.toBlob(ok)));
     const at=(x)=>{let k=-1,d=5.5;for(let i=0;i<s.c.length;i+=2)if(Math.abs(s.c[i]-x)<d){d=Math.abs(s.c[i]-x);k=s.c[i+1]}return k};
-    for(let st=0;st<6;st++){const row=items.filter(i=>Math.abs(i.y-(s.y+st*GAP))<4&&i.x+i.w/2>s.a-1&&i.x+i.w/2<s.b).sort((a,b)=>a.x-b.x),tk=[];
+    const big=Math.max(0,...items.filter(i=>i.y>s.y-4&&i.y<s.y+5*GAP+4&&i.x>s.a-1&&i.x<s.b).map(i=>i.z));for(let st=0;st<6;st++){const row=items.filter(i=>Math.abs(i.y-(s.y+st*GAP))<4&&i.x+i.w/2>s.a-1&&i.x+i.w/2<s.b).sort((a,b)=>a.x-b.x),tk=[];
      for(const i of row){const l=tk[tk.length-1];if(l&&i.x-l.e<1.2&&i.z==l.z&&!/[>)]$/.test(l.r)&&!/^[<(]/.test(i.r)){l.e=i.x+i.w;l.r+=i.r}else tk.push({x:i.x,e:i.x+i.w,r:i.r,z:i.z})}
-     const main=[];for(const t of tk){const cx=(t.x+t.e)/2,n=+t.r.replace(/\D/g,'');if(t.z<9&&/</.test(t.r)){const o=main.filter(m=>cx-m.cx>6&&cx-m.cx<25&&!m.h&&!m.x&&!m.ah).pop();if(o)o.ah=n;continue}main.push({cx,f:n,h:/</.test(t.r),x:t.r=='X',par:t.r[0]=='('})}
+     const main=[];for(const t of tk){const cx=(t.x+t.e)/2,n=parseFloat(t.r.replace(/[^\d.]/g,''));if(t.z<big*.9&&/</.test(t.r)){const o=main.filter(m=>cx-m.cx>6&&cx-m.cx<25&&!m.h&&!m.x&&!m.ah).pop();if(o)o.ah=n;continue}main.push({cx,f:n,h:/</.test(t.r),x:/X/.test(t.r),par:t.r[0]=='('})}
      for(const o of main){const b=at(o.cx);if(b<0)continue;hit++;const gh=SOFT(s.n)||GHOST.has(s.n+':'+b);if(o.par&&!gh)continue;
-      s.notes.push(o.x?{b,s:st+1,x:true,f:0}:{b,s:st+1,f:o.f,h:o.h,g:o.par,ah:o.ah,m:OPEN[st]+(o.h?({7:19,12:12})[o.f]:o.f+(o.ah?o.ah-o.f:0))+CAPO(s.n,b)})}}}}
+      s.notes.push(o.x?{b,s:st+1,x:true,f:0}:{b,s:st+1,f:o.f,h:o.h,g:o.par,ah:o.ah,m:OPEN[st]+(o.h?HM(o.f):o.f+(o.ah?HM(o.ah-o.f):0))+CAPO(s.n,b)})}}}}
   if(hit<S0.minNotes)throw new Error('match');
   cols.forEach(c=>c.n=BAR(c.num).notes.filter(o=>o.b==c.b));compareReady();
-  ready=true;lastCol=-2;$('open').hidden=true;lastBar=-1;$('line').hidden=$('other').hidden=false;$('play').disabled=$('back').disabled=$('cmp').disabled=false;draw();if(keep)store('readwrite',o=>o.put(copy,'pdf')).catch(()=>{});
+  if(ac.signal.aborted)return;ready=true;lastCol=-2;$('open').hidden=true;lastBar=-1;$('line').hidden=false;if($('other'))$('other').hidden=false;$('play').disabled=$('back').disabled=$('cmp').disabled=false;draw();if(keep&&!FREE)store('readwrite',o=>o.put(copy,'pdf'+FK)).catch(()=>{});
  }catch(e){console.error(e);$('open').hidden=false;$('msg').textContent=e.message=='match'?'That PDF doesn’t match the song data. Choose the official tab.':'That file could not be read. Choose the tab’s PDF file.'}}
-$('pdf').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''};
+$('pdf').onchange=e=>{take([...e.target.files]);e.target.value=''};
 $('open').ondragover=e=>{e.preventDefault();$('open').classList.add('over')};$('open').ondragleave=()=>$('open').classList.remove('over');
-const step=()=>{$('plab').hidden=false;$('dlab').hidden=$('full').hidden=!!SONG;$('cmp').hidden=PARTS.length<2;if(!SONG)$('sub').textContent='Teaser: bars 1–4, tuned C G D G A D';
- $('msg').textContent=SONG?'Open your own copy of the official tab (PDF) to start. It stays on this device.':'Try the first four bars with your own copy of the official tab. It stays on this device.'};$('full').onclick=()=>$('data').click();step();
-async function takeData(f){try{const t=await f.text(),d=JSON.parse(t);if(d.format!='playalong-1'||!d.BARS||!d.ORDER||!d.REC)throw 0;localStorage.setItem(DKEY,t);location.reload()}catch(e){const t='That is not a song data file for this page. Choose the .json file.';$('msg').textContent=t;$('mmsg').textContent=t}}
+const loadF=async f=>load(await f.arrayBuffer(),true);
+$('plab').hidden=$('buy').hidden=FREE;$('dlab').hidden=$('full').hidden=FREE||!!SONG;$('cmp').hidden=PARTS.length<2;$('nfree').hidden=!FREE;$('ncc').hidden=FREE;if(!FREE&&!SONG)$('sub').textContent='Teaser: bars 1–4, tuned '+TUNING;
+$('msg').textContent=FREE?'Loading the tab…':SONG?'Open your own copy of the official tab (PDF) to start. It stays on this device.':'Try the first four bars with your own copy of the official tab. It stays on this device.';$('full').onclick=()=>$('data').click();
+async function takeData(f){try{const t=await f.text(),d=JSON.parse(t);if(d.format!='playalong-1'||!d.BARS||!d.ORDER||!d.REC)throw 0;localStorage.setItem(DKEY,t);readOwn();go('cc')}catch(e){const t='That is not a song data file for this page. Choose the .json file.';$('msg').textContent=t;$('mmsg').textContent=t}}
 $('data').onchange=e=>{const f=e.target.files[0];if(f)takeData(f);e.target.value=''};
+const take=l=>{const j=l.find(f=>/json$/i.test(f.name));if(j)takeData(j);else if(l[0]&&!FREE)loadF(l[0])};
 S0.notes.forEach(t=>{const p=document.createElement('p');p.textContent=t;$('notes').append(p)});
-$('open').ondrop=async e=>{e.preventDefault();$('open').classList.remove('over');const f=e.dataTransfer.files[0];if(!f)return;if(!SONG||/json$/i.test(f.name))takeData(f);else load(await f.arrayBuffer(),true)};
-$('other').onclick=()=>$('pdf').click();
+$('open').ondrop=e=>{e.preventDefault();$('open').classList.remove('over');take([...e.dataTransfer.files])};
+if($('other'))$('other').onclick=()=>$('pdf').click();
 $('tim').onchange=()=>{const was=playing,b=q2b(pos);if(was)stop();setClock($('tim').value=='rec');pos=b2q(b);lastBar=-1;labels();save();draw();if(was)start()};
 setClock($('tim').value=='rec');
 $('src').onchange=()=>{const was=playing;if(was)stop();sound();save();if(was&&(has||!real1()))start(false)};
 if(real1())$('tim').value='rec';setClock($('tim').value=='rec');sound();
-tuneShow();labels();setRev();draw();(async()=>{try{const d=await store('readonly',o=>o.get('pdf'));if(d)load(d,false)}catch(e){}try{const m=await store('readonly',o=>o.get('mp3'));if(m)useSong(m,false)}catch(e){}})();
-}</script><a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+tuneShow();labels();setRev();draw();(async()=>{if(FREE){try{const r=await fetch(S0.pdf);if(!r.ok)throw 0;load(await r.arrayBuffer(),false)}catch(e){$('msg').textContent='The demo tab could not be loaded. Check your connection and reload the page.'}return}
+ try{const d=await store('readonly',o=>o.get('pdf'+FK));if(d&&!ac.signal.aborted)load(d instanceof Blob?await d.arrayBuffer():d,false)}catch(e){}try{const m=await store('readonly',o=>o.get('mp3'+FK));if(m&&!ac.signal.aborted)useSong(m,false)}catch(e){}})();
+ for(const[v,t]of MENU())$('pick').append(new Option(t,v));$('pick').value=CUR;$('pick').onchange=()=>{const v=$('pick').value;go(v);$('pick').focus()};
+}
+
+// Free demo: a public domain piece, with its tab in lagrima.pdf
+const DEMO={"format":"playalong-1","key":"lagrima","title":"Lágrima","tuning":"E A D G B E","TUN":[64,59,55,50,45,40],"GAP":9.7,"U":1,"CIN":3,"BARS":[{"n":1,"p":1,"y":212.3,"u":100,"a":110.1,"b":300.3,"c":[129.1,0.0,159.0,0.5,187.2,1.0,217.1,1.5,245.4,2.0,275.3,2.5]},{"n":2,"p":1,"y":212.3,"u":100,"a":300.3,"b":483.3,"c":[312.1,0.0,342.0,0.5,371.1,1.0,400.2,1.5,428.5,2.0,458.4,2.5]},{"n":3,"p":1,"y":212.3,"u":100,"a":483.3,"b":666.4,"c":[495.2,0.0,525.1,0.5,553.4,1.0,583.3,1.5,611.5,2.0,641.4,2.5]},{"n":4,"p":1,"y":212.3,"u":100,"a":666.4,"b":849.5,"c":[678.2,0.0,708.1,0.5,737.2,1.0,766.3,1.5,794.6,2.0,824.5,2.5]},{"n":5,"p":1,"y":398.7,"u":133,"a":94.7,"b":348.9,"c":[113.7,0.0,155.5,0.5,194.0,1.0,235.6,1.5,274.0,2.0,314.1,2.5]},{"n":6,"p":1,"y":398.7,"u":133,"a":348.9,"b":602.0,"c":[363.1,0.0,403.2,0.5,442.2,1.0,483.8,1.5,523.1,2.0,564.6,2.5]},{"n":7,"p":1,"y":398.7,"u":133,"a":602.0,"b":849.5,"c":[616.2,0.0,656.3,0.5,695.6,1.0,735.7,1.5,774.1,2.0,813.4,2.5]},{"n":8,"p":1,"y":598.1,"u":146,"a":94.7,"b":324.6,"c":[113.7,0.0,189.6,1.0]},{"n":9,"p":1,"y":598.1,"u":146,"a":324.6,"b":608.3,"c":[380.8,0.0,420.2,0.5,458.7,1.0,496.4,1.5,535.0,2.0,573.5,2.5]},{"n":10,"p":1,"y":598.1,"u":146,"a":608.3,"b":849.5,"c":[623.0,0.0,660.8,0.5,699.3,1.0,737.9,1.5,776.4,2.0,814.9,2.5]},{"n":11,"p":1,"y":797.5,"u":146,"a":73.3,"b":335.4,"c":[92.3,0.0,133.5,0.5,174.9,1.0,216.1,1.5,255.7,2.0,297.0,2.5]},{"n":12,"p":1,"y":797.5,"u":146,"a":335.4,"b":596.4,"c":[356.6,0.0,396.2,0.5,436.6,1.0,478.8,1.5,519.3,2.0,560.5,2.5]},{"n":13,"p":1,"y":797.5,"u":146,"a":596.4,"b":849.5,"c":[610.3,0.0,651.5,0.5,691.1,1.0,732.4,1.5,772.0,2.0,813.2,2.5]},{"n":14,"p":1,"y":996.9,"u":146,"a":73.3,"b":340.3,"c":[92.3,0.0,135.5,0.5,176.8,1.0,218.2,1.5,261.3,2.0,302.7,2.5]},{"n":15,"p":1,"y":996.9,"u":146,"a":340.3,"b":597.7,"c":[354.4,0.0,395.4,0.5,436.5,1.0,477.6,1.5,518.1,2.0,559.6,2.5]},{"n":16,"p":1,"y":996.9,"u":146,"a":597.7,"b":848.3,"c":[611.8,0.0,693.3,1.0]}],"ORDER":[1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,9,10,11,12,13,14,15,16,1,2,3,4,5,6,7,8],"REC":[0.0,0.395,0.789,1.184,1.579,1.974,2.368,2.763,3.158,3.553,3.947,4.342,4.737,5.132,5.526,5.921,6.316,6.711,7.105,7.5,7.895,8.289,8.684,9.079,9.474,9.868,10.263,10.658,11.053,11.447,11.842,12.237,12.632,13.026,13.421,13.816,14.211,14.605,15.0,15.395,15.789,16.184,16.579,17.368,18.947,19.342,19.737,20.132,20.526,20.921,21.316,21.711,22.105,22.5,22.895,23.289,23.684,24.079,24.474,24.868,25.263,25.658,26.053,26.447,26.842,27.237,27.632,28.026,28.421,28.816,29.211,29.605,30.0,30.395,30.789,31.184,31.579,31.974,32.368,32.763,33.158,33.553,33.947,34.342,34.737,35.132,35.526,36.316,37.895,38.289,38.684,39.079,39.474,39.868,40.263,40.658,41.053,41.447,41.842,42.237,42.632,43.026,43.421,43.816,44.211,44.605,45.0,45.395,45.789,46.184,46.579,46.974,47.368,47.763,48.158,48.553,48.947,49.342,49.737,50.132,50.526,50.921,51.316,51.711,52.105,52.5,52.895,53.289,53.684,54.079,54.474,55.263,56.842,57.237,57.632,58.026,58.421,58.816,59.211,59.605,60.0,60.395,60.789,61.184,61.579,61.974,62.368,62.763,63.158,63.553,63.947,64.342,64.737,65.132,65.526,65.921,66.316,66.711,67.105,67.5,67.895,68.289,68.684,69.079,69.474,69.868,70.263,70.658,71.053,71.447,71.842,72.237,72.632,73.026,73.421,74.211,75.789,76.184,76.579,76.974,77.368,77.763,78.158,78.553,78.947,79.342,79.737,80.132,80.526,80.921,81.316,81.711,82.105,82.5,82.895,83.289,83.684,84.079,84.474,84.868,85.263,85.658,86.053,86.447,86.842,87.237,87.632,88.026,88.421,88.816,89.211,89.605,90.0,90.395,90.789,91.184,91.579,91.974,92.368,93.158],"REC_END":94.737,"T0":0,"ROLL":{},"PARTS":[["Major",1,0],["Major, repeat",1,8],["Minor",9,16],["Minor, repeat",9,24],["Major, last time",1,32]],"GHOST":[],"GHOSTBARS":[],"LEN":{"1":3,"2":3,"3":3,"4":3,"5":3,"6":3,"7":3,"8":3,"9":3,"10":3,"11":3,"12":3,"13":3,"14":3,"15":3,"16":3},"TEMPO":[[0,76]],"CAPO":[1000000000.0,0,0],"PM":[],"MUTE":[],"RUB":null,"LOW":["K"],"pages":1,"minNotes":100,"duration":0,"pdf":"lagrima.pdf","notes":[],"speed":100};
+// Cloud Catcher itself is not part of this page. As a teaser, the timing of the pick-up and bars 1 to 4 is included (when notes fall, not which
+// notes: those are read from the player's own tab). The rest comes from a separate song data file that the player opens.
+const DKEY='cc-song',TEASER={"BARS":[{"n":0,"p":1,"y":417.9,"u":166,"a":108,"b":179.3,"c":[122,0,137,0.5,152,1,166,1.5]},{"n":1,"p":1,"y":417.9,"u":166,"a":179.3,"b":373.3,"c":[218,0,271,1.85,285,1.92,300,2]},{"n":2,"p":1,"y":417.9,"u":166,"a":373.3,"b":639.8,"c":[399,0,411,0.08,436,0.16,513,1.5,526,1.75,539,2,564,2.5,590,3,616,3.5,628,3.75]},{"n":3,"p":1,"y":417.9,"u":166,"a":639.8,"b":858.5,"c":[675,0,810,3,833,3.5]},{"n":4,"p":1,"y":677.6,"u":146,"a":78,"b":295.1,"c":[101,0,175,1.5,185,1.9,202,2,224,2.5,248,3,272,3.5]}],"ORDER":[0,1,2,3,4],"REC":[0.0,0.36,0.65,0.85,1.09,2.95,3.04,3.14,4.66,4.75,4.85,6.22,6.4,6.61,6.98,7.42,7.83,8.1,8.42,11.04,11.45,11.8,13.15,13.44,13.57,13.93,14.32,14.54],"REC_END":15.13,"T0":0.33,"ROLL":{"1:218":0.17,"3:675":0.25},"PARTS":[["Intro",0]],"GHOST":[],"GHOSTBARS":[],"LEN":{"0":2},"TEMPO":[[0,80]],"CAPO":[1e9,0,0],"PM":[],"RUB":null,"LOW":["K"],"pages":1,"minNotes":20,"duration":422.7,"notes":[]};
+const clean=(k,v)=>typeof v=='string'?v.replace(/[<>&"'`]/g,''):v;
+let OWN=null;const readOwn=()=>{try{OWN=JSON.parse(localStorage.getItem(DKEY),clean)}catch(e){OWN=null}};readOwn();
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},get=k=>{try{return localStorage.getItem(k)}catch(e){}};
+const MENU=()=>[['demo','Lágrima (free, ready to play)'],['cc',OWN?(OWN.title||'Cloud Catcher')+' (your own tab)':'Cloud Catcher, bars 1–4 (your own tab)']];
+let CUR=get('cc-pick')||(OWN?'cc':'demo');if(CUR!='cc')CUR='demo';
+const go=(v,first)=>{quit();CUR=v;if(!first){put('cc-pick',v);document.getElementById('app').innerHTML=HTML0}main(v=='demo'?DEMO:OWN||TEASER,v=='demo'?null:OWN)};
+go(CUR,true);
+</script><a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
 </body></html>
