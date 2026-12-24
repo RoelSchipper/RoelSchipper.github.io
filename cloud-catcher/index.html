@@ -32,12 +32,13 @@ header p{margin:0}
 #open>*{background:#fff;padding-inline:12px;margin:0}
 #open .file{background:#0b3a6b;color:#fff;padding:12px 22px;font-size:19px;display:inline-block}
 #open.over{outline:6px solid var(--red);outline-offset:-6px}
+#open #dlab{background:#dcebf8;color:#071a30;font-size:16px;padding:8px 16px}
 #open [hidden]{display:none!important}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 </style>
-<header class="w"><h1>Cloud Catcher</h1><p>Tuned C G D G A D</p></header>
+<header class="w"><h1>Cloud Catcher</h1><p id="sub">Tuned C G D G A D</p></header>
 <div id="stage"><div id="strip"><div id="hot" hidden></div></div><div id="line" hidden></div><div id="count" aria-live="off"></div>
-<div id="open"><p id="msg">Loading…</p><label class="file" id="dlab" hidden>1. Choose the song data<input type="file" id="data" accept="application/json,.json"></label><label class="file" id="plab" hidden>Choose the PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label><p id="buy">No tab yet? <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Buy the official tab and MP3 from Mike Dawes</a> or <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen on Spotify</a></p></div></div>
+<div id="open"><p id="msg">Loading…</p><label class="file" id="plab" hidden>Choose the PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label><label class="file" id="dlab" hidden>I have the song data<input type="file" id="data" accept="application/json,.json"></label><p id="buy">No tab yet? <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Buy the official tab and MP3 from Mike Dawes</a> or <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen on Spotify</a></p></div></div>
 <style>
 #neck{display:block;width:100%;height:190px;background:#3a2219;font:500 14px Jost,Futura,sans-serif}
 #neck text{text-anchor:middle;dominant-baseline:central}
@@ -98,10 +99,10 @@ header p{margin:0}
 <div class="r"><label for="tim">Timing</label><select id="tim"><option value="rec">As on the recording</option><option value="wr">Strict, as written</option></select></div>
 <div class="r"><label for="sp">Speed</label><input id="sp" type="range" min="20" max="100" step="5" value="50"><output id="spo" for="sp"></output></div>
 <div class="r"><label class="t"><input type="checkbox" id="lp">Loop</label><label for="la">from bar</label><select id="la"></select><label for="lb">to</label><select id="lb"></select><button id="lpart">Loop part</button></div>
-<div class="r"><label class="t"><input type="checkbox" id="met">Metronome</label><label class="t"><input type="checkbox" id="cin" checked>Count-in</label><label class="t"><input type="checkbox" id="tab">Tab lines only</label><label class="t"><input type="checkbox" id="neckon" checked>Guitar neck</label><button id="other" hidden>Use another PDF</button></div>
+<div class="r"><label class="t"><input type="checkbox" id="met">Metronome</label><label class="t"><input type="checkbox" id="cin" checked>Count-in</label><label class="t"><input type="checkbox" id="tab">Tab lines only</label><label class="t"><input type="checkbox" id="neckon" checked>Guitar neck</label><button id="other" hidden>Use another PDF</button><button id="full" hidden>Load the song data</button></div>
 <div class="r"><label for="rev">Reverb</label><input id="rev" type="range" min="0" max="100" step="5" value="40"><output id="revo" for="rev"></output></div>
 </div>
-<div id="notes"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The official tab and MP3 are part of the <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Galactic Acid Tab Bundle</a> on his website. You can also <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen to the song on Spotify</a>, but the page can’t play Spotify itself. The tab, the recording and the song data file that connects them to this page are not included; without them only the tuner works. Your files are only read in your browser and are never uploaded.</p>
+<div id="notes"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The official tab and MP3 are part of the <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Galactic Acid Tab Bundle</a> on his website. You can also <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen to the song on Spotify</a>, but the page can’t play Spotify itself. The tab, the recording and the full song data are not included. With your own tab you can try bars 1–4 here; the tuner works without any files. Your files are only read in your browser and are never uploaded.</p>
 <p>On the guitar neck, every string that is being played lights up: blue for an open string, yellow for a fretted note or harmonic. The dot shows the fret number. Dashed dots are what comes next. A diamond is a harmonic: touch the string lightly right above that fret. The thinnest string is on top, as in the tab.</p>
 <p>“Original recording” plays your own MP3 at the chosen speed without changing the pitch. Below about 40% it starts to sound grainy; the page’s own guitar stays clear.</p>
 <p>Space plays and pauses. The left and right arrow keys move one bar. You can also drag the music: if it was playing, it carries on from where you let go.</p>
@@ -111,12 +112,12 @@ header p{margin:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script>{
 const $=i=>document.getElementById(i),K=1.4,UP=200,H=269,GAP=9.64;
-// The song itself is not part of this page. It comes from a separate song data file that the player opens;
-// without it, a single empty bar keeps the page (and the tuner) working.
-const DKEY='cc-song',EMPTY={BARS:[{n:0,p:1,y:300,u:160,a:78,b:300,c:[100,0]}],ORDER:[0],REC:[0],REC_END:1,T0:0,ROLL:{},PARTS:[['Start',0]],GHOST:[],GHOSTBARS:[],LEN:{},TEMPO:[[0,80]],CAPO:[1e9,0,0],PM:[],RUB:null,LOW:['K'],pages:1,minNotes:1,duration:0,notes:[]};
+// The song itself is not part of this page. As a teaser, the timing of the pick-up and bars 1 to 4 is included (when notes fall, not which notes:
+// those are read from the player's own tab). The rest comes from a separate song data file that the player opens.
+const DKEY='cc-song',TEASER={"BARS":[{"n":0,"p":1,"y":417.9,"u":166,"a":108,"b":179.3,"c":[122,0,137,0.5,152,1,166,1.5]},{"n":1,"p":1,"y":417.9,"u":166,"a":179.3,"b":373.3,"c":[218,0,271,1.85,285,1.92,300,2]},{"n":2,"p":1,"y":417.9,"u":166,"a":373.3,"b":639.8,"c":[399,0,411,0.08,436,0.16,513,1.5,526,1.75,539,2,564,2.5,590,3,616,3.5,628,3.75]},{"n":3,"p":1,"y":417.9,"u":166,"a":639.8,"b":858.5,"c":[675,0,810,3,833,3.5]},{"n":4,"p":1,"y":677.6,"u":146,"a":78,"b":295.1,"c":[101,0,175,1.5,185,1.9,202,2,224,2.5,248,3,272,3.5]}],"ORDER":[0,1,2,3,4],"REC":[0.0,0.36,0.65,0.85,1.09,2.95,3.04,3.14,4.66,4.75,4.85,6.22,6.4,6.61,6.98,7.42,7.83,8.1,8.42,11.04,11.45,11.8,13.15,13.44,13.57,13.93,14.32,14.54],"REC_END":15.13,"T0":0.33,"ROLL":{"1:218":0.17,"3:675":0.25},"PARTS":[["Intro",0]],"GHOST":[],"GHOSTBARS":[],"LEN":{"0":2},"TEMPO":[[0,80]],"CAPO":[1e9,0,0],"PM":[],"RUB":null,"LOW":["K"],"pages":1,"minNotes":20,"duration":422.7,"notes":[]};
 const clean=(k,v)=>typeof v=='string'?v.replace(/[<>&"'`]/g,''):v;
 let SONG=null;try{SONG=JSON.parse(localStorage.getItem(DKEY),clean)}catch(e){}
-const S0=SONG||EMPTY,{BARS,ORDER,PARTS,REC,REC_END,ROLL}=S0;
+const S0=SONG||TEASER,{BARS,ORDER,PARTS,REC,REC_END,ROLL}=S0;
 const NB=ORDER.length-1,BAR=n=>BARS[n],LEN=n=>S0.LEN[n]||4,TEMPO=n=>S0.TEMPO.filter(t=>n>=t[0]).pop()[1];
 const PASS=ORDER.map((n,i)=>ORDER.slice(0,i).filter(m=>m==n).length),num=i=>ORDER[i]?ORDER[i]+(PASS[i]?'↻':''):'Pre';
 const barName=i=>!ORDER[i]?'Pick-up':'Bar '+ORDER[i]+(PASS[i]?PASS[i]>1?` (repeat ${PASS[i]})`:' (repeat)':'');
@@ -316,8 +317,9 @@ async function load(data,keep){$('msg').textContent='Reading the tab…';
  }catch(e){console.error(e);$('open').hidden=false;$('msg').textContent=e.message=='match'?'That PDF doesn’t match the song data. Choose the official tab.':'That file could not be read. Choose the tab’s PDF file.'}}
 $('pdf').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''};
 $('open').ondragover=e=>{e.preventDefault();$('open').classList.add('over')};$('open').ondragleave=()=>$('open').classList.remove('over');
-const step=()=>{$('dlab').hidden=!!SONG;$('plab').hidden=!SONG;$('src').disabled=!SONG;$('msg').textContent=SONG?'Open your own copy of the official tab (PDF) to start. It stays on this device.':'Open your song data file to start. Everything you open stays on this device.'};step();
-async function takeData(f){try{const t=await f.text(),d=JSON.parse(t);if(d.format!='playalong-1'||!d.BARS||!d.ORDER||!d.REC)throw 0;localStorage.setItem(DKEY,t);location.reload()}catch(e){$('msg').textContent='That is not a song data file for this page. Choose the .json file.'}}
+const step=()=>{$('plab').hidden=false;$('dlab').hidden=$('full').hidden=!!SONG;$('cmp').hidden=PARTS.length<2;if(!SONG)$('sub').textContent='Teaser: bars 1–4, tuned C G D G A D';
+ $('msg').textContent=SONG?'Open your own copy of the official tab (PDF) to start. It stays on this device.':'Try the first four bars with your own copy of the official tab. It stays on this device.'};$('full').onclick=()=>$('data').click();step();
+async function takeData(f){try{const t=await f.text(),d=JSON.parse(t);if(d.format!='playalong-1'||!d.BARS||!d.ORDER||!d.REC)throw 0;localStorage.setItem(DKEY,t);location.reload()}catch(e){const t='That is not a song data file for this page. Choose the .json file.';$('msg').textContent=t;$('mmsg').textContent=t}}
 $('data').onchange=e=>{const f=e.target.files[0];if(f)takeData(f);e.target.value=''};
 S0.notes.forEach(t=>{const p=document.createElement('p');p.textContent=t;$('notes').append(p)});
 $('open').ondrop=async e=>{e.preventDefault();$('open').classList.remove('over');const f=e.dataTransfer.files[0];if(!f)return;if(!SONG||/json$/i.test(f.name))takeData(f);else load(await f.arrayBuffer(),true)};
@@ -326,6 +328,6 @@ $('tim').onchange=()=>{const was=playing,b=q2b(pos);if(was)stop();setClock($('ti
 setClock($('tim').value=='rec');
 $('src').onchange=()=>{const was=playing;if(was)stop();sound();save();if(was&&(has||!real1()))start(false)};
 if(real1())$('tim').value='rec';setClock($('tim').value=='rec');sound();
-tuneShow();labels();setRev();draw();(async()=>{if(!SONG)return;try{const d=await store('readonly',o=>o.get('pdf'));if(d)load(d,false)}catch(e){}try{const m=await store('readonly',o=>o.get('mp3'));if(m)useSong(m,false)}catch(e){}})();
+tuneShow();labels();setRev();draw();(async()=>{try{const d=await store('readonly',o=>o.get('pdf'));if(d)load(d,false)}catch(e){}try{const m=await store('readonly',o=>o.get('mp3'));if(m)useSong(m,false)}catch(e){}})();
 }</script><a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
 </body></html>

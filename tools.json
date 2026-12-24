@@ -87,7 +87,7 @@
     "folder": "cloud-catcher",
     "title": "Cloud Catcher play-along",
     "category": "Music",
-    "description": "A practice page for acoustic guitar, made for learning Cloud Catcher by Mike Dawes: your own tab scrolls in time above a guitar neck, with slow motion, loops, a tuner by ear and a view that compares similar parts. The tab, recording and song data are not included; without them only the tuner works.",
+    "description": "A practice page for acoustic guitar, made for learning Cloud Catcher by Mike Dawes: your own tab scrolls in time above a guitar neck, with slow motion, loops, a tuner by ear and a view that compares similar parts. Teaser: bars 1–4 work with your own copy of the official tab, which is not included; the tuner needs no files.",
     "context": "Practice tool for guitar · tuner works for everyone"
   }
 ]
