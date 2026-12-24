@@ -26,7 +26,7 @@ h2{font-size:20px;margin:32px 0 8px;font-weight:600}
 .rw input{flex:1;min-width:0;accent-color:var(--accent)}
 .rw span{width:80px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .act{display:flex;gap:20px;align-items:center;margin-top:14px;min-height:52px}
-button{font:inherit;font-weight:500;padding:9px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--card);cursor:pointer;white-space:nowrap}
+button{font:inherit;font-weight:500;padding:9px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--card);cursor:pointer;white-space:nowrap;min-width:148px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #out{margin:0}
 .t,.ts,.th{fill:var(--ink);font-family:inherit;font-size:14px}
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 <div class="panel" id="tool">
 <div class="figs">
 <svg viewBox="0 0 380 210" role="img"><title>Triaxial specimen</title><desc>Vertical stress sigma 1 and lateral stress sigma 3 press on a specimen. The inclined line is the critical plane, along which it slides at failure.</desc><g id="eg"></g></svg>
-<svg viewBox="0 0 380 275" role="img"><title>Mohr's circle and failure line</title><desc>Upper half of the diagram. Point P is the stress on the critical plane; it reaches the failure line at failure.</desc><g id="mg"></g></svg>
+<svg viewBox="0 0 380 280" role="img"><title>Mohr's circle and failure line</title><desc>Upper half of the diagram. Point P is the stress on the critical plane; it reaches the failure line at failure.</desc><g id="mg"></g></svg>
 </div>
 <div class="ctl">
 <div class="rw"><label for="s1">σ₁</label><input id="s1" type="range" min="50" max="184.6" step="any" value="120"><span id="s1o"></span></div>
@@ -79,11 +79,11 @@ const f=v=>{const r=Math.round(v*10)/10;return (r===0?0:r).toString().replace('-
 const ln=(a,b,c,d,s,w,x)=>`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${s}" stroke-width="${w}" ${x||''}/>`;
 const tx=(x,y,t,c,a)=>`<text class="${c||'ts'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a||'middle'}" dominant-baseline="central">${t}</text>`;
 const AR='marker-end="url(#arrow)"',DA='stroke-dasharray="4 4"';
-let atFail=false;
-function draw(){
+let raf=0,said='';
+function draw(load){
  const s3=+$('s3').value,c=+$('co').value,pd=+$('ph').value,p=pd*Math.PI/180,al=Math.PI/4+p/2;
  const N=Math.tan(al)**2,sf=s3*N+2*c*Math.sqrt(N);
- let s1=atFail?sf:+$('s1').value;
+ let s1=load===undefined?+$('s1').value:load;
  s1=Math.min(Math.max(s1,s3),sf);
  const none=sf<0.01,fail=none||(sf-s1)<0.002*sf;
  $('s1').min=s3;$('s1').max=Math.max(sf,s3+0.001);$('s1').value=s1;
@@ -102,12 +102,15 @@ function draw(){
  const span=Math.max(sf,1),lo=-0.12*span,hi=1.12*span,k=320/(hi-lo),x0=30,ay=205;
  const X=v=>x0+(v-lo)*k,Y=v=>ay-v*k;
  const top=(ay-14)/k,t=Math.tan(p);
+ let st=1;for(const q of [1,2,5,10,20,50,100,200,500]){st=q;if(q*k>=38)break;}
  let xe=hi;if(t>0)xe=Math.min(hi,(top-c)/t);
- let g=ln(14,ay,356,ay,G,1,AR)+tx(368,ay,'σ','th')+ln(X(0),ay+8,X(0),14,G,1,AR)+tx(X(0)-14,16,'τ','th');
+ let g=ln(14,ay,356,ay,G,1,AR)+tx(368,ay,'σ','th')+ln(X(0),ay+8,X(0),14,G,1,AR)+tx(X(0)-14,16,'τ','th')+tx(X(0)+9,16,'kPa','ts','start')+tx(366,ay+15,'kPa')+tx(X(0)-9,ay+13,'0');
+ for(let v=st;v<hi*0.97;v+=st)g+=ln(X(v),ay,X(v),ay+4,G,1)+tx(X(v),ay+14,f(v));
+ for(let v=st;Y(v)>30;v+=st)g+=ln(X(0)-4,Y(v),X(0),Y(v),G,1)+tx(X(0)-8,Y(v),f(v),'ts','end');
  const half=(cc,r,s,wd,x)=>`<path d="M ${X(cc-r).toFixed(1)} ${ay} A ${(r*k).toFixed(1)} ${(r*k).toFixed(1)} 0 0 1 ${X(cc+r).toFixed(1)} ${ay}" fill="none" stroke="${s}" stroke-width="${wd}" ${x||''}/>`;
  if(!none&&!fail)g+=half(Cf,Rf,G,1,DA);
  g+=ln(X(0),Y(c),X(xe),Y(c+xe*t),RED,2);
- if(c*k>14)g+=ln(X(0)-6,ay-1,X(0)-6,Y(c)+1,RED,1)+tx(X(0)-16,(ay+Y(c))/2,'c','th');
+ if(c*k>14)g+=ln(24,ay-1,24,Y(c)+1,RED,1)+tx(14,(ay+Y(c))/2,'c','th');
  if(R*k>0.5)g+=half(C,R,PU,2);
  const px=X(C-R*Math.sin(p)),py=Y(R*Math.cos(p)),cx=X(C);
  if(R*k>16){
@@ -117,13 +120,28 @@ function draw(){
   g+=`<circle cx="${px}" cy="${py}" r="6" fill="${fail?RED:OR}"/>`+tx(px-15*Math.sin(p)-2,py-15*Math.cos(p)-2,'P','th');
   g+=`<circle cx="${cx}" cy="${ay}" r="3" fill="${G}"/>`;
  }
- if((s1-s3)*k>24)g+=tx(X(s3),ay+17,'σ₃')+tx(X(s1),ay+17,'σ₁');
- g+=ln(30,246,50,246,RED,2)+tx(56,246,'τ = c + σ tan φ','ts','start')+ln(200,246,220,246,G,1,DA)+tx(226,246,'Circle at failure','ts','start');
+ if((s1-s3)*k>24)g+=tx(X(s3),ay+31,'σ₃','th')+tx(X(s1),ay+31,'σ₁','th');
+ g+=ln(30,262,50,262,RED,2)+tx(56,262,'τ = c + σ tan φ','ts','start')+ln(200,262,220,262,G,1,DA)+tx(226,262,'Circle at failure','ts','start');
  $('mg').innerHTML=g;
- $('out').innerHTML=none?'No cohesion and no confinement: no strength at all.':(fail?`<span style="color:var(--text-danger);font-weight:500">Failure</span> at σ₁ = ${f(sf)} kPa<br>On the critical plane: σ = ${f(Cf-Rf*Math.sin(p))}, τ = ${f(Rf*Math.cos(p))} kPa`:`Safe: the circle is inside the line<br>Failure would come at σ₁ = ${f(sf)} kPa`);
+ const msg=none?'No cohesion and no confinement: no strength at all.':(fail?`<span style="color:var(--text-danger);font-weight:500">Failure</span> at σ₁ = ${f(sf)} kPa<br>On the critical plane: σ = ${f(Cf-Rf*Math.sin(p))}, τ = ${f(Rf*Math.cos(p))} kPa`:`Safe: the circle is inside the line<br>Failure would come at σ₁ = ${f(sf)} kPa`);
+ if(msg!==said){said=msg;$('out').innerHTML=msg;}
+ return {s1,s3,sf,fail};
 }
-$('bf').onclick=()=>{atFail=true;draw();atFail=false;};
-['s1','s3','co','ph'].forEach(i=>$(i).addEventListener('input',draw));
+function stop(){cancelAnimationFrame(raf);raf=0;$('bf').textContent='Load to failure';}
+$('bf').onclick=()=>{
+ if(raf){stop();return;}
+ const s=draw(),a=s.fail?s.s3:s.s1,d=Math.max(800,4000*(s.sf-a)/Math.max(s.sf-s.s3,0.01));
+ let t0=null;
+ $('bf').textContent='Stop';
+ const step=t=>{
+  if(t0===null)t0=t;
+  const u=Math.min(1,(t-t0)/d);
+  draw(a+(s.sf-a)*u);
+  if(u<1)raf=requestAnimationFrame(step);else stop();
+ };
+ raf=requestAnimationFrame(step);
+};
+['s1','s3','co','ph'].forEach(i=>$(i).addEventListener('input',()=>{stop();draw();}));
 draw();
 </script>
 <a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
