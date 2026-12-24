@@ -82,5 +82,12 @@
     "category": "Music",
     "description": "Hear the seven church modes, from bright Lydian to dark Locrian: scales, typical chords and a drone on a playable keyboard with a live staff, the eight Gregorian chant modes, and example Genevan psalms and rock songs for each mode.",
     "context": "Interactive explainer · with sound"
+  },
+  {
+    "folder": "cloud-catcher",
+    "title": "Cloud Catcher play-along",
+    "category": "Music",
+    "description": "A practice page for acoustic guitar, made for learning Cloud Catcher by Mike Dawes: your own tab scrolls in time above a guitar neck, with slow motion, loops, a tuner by ear and a view that compares similar parts. The tab, recording and song data are not included; without them only the tuner works.",
+    "context": "Practice tool for guitar · tuner works for everyone"
   }
 ]
