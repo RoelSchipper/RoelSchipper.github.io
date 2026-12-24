@@ -97,7 +97,7 @@
       </a>`).join('');
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === active));
     // the reading tip is about structural safety, so show it only where those tools are listed
-    document.getElementById('reading').hidden = !['All', 'Structural reliability'].includes(active);
+    document.getElementById('reading').hidden = !['All', 'Structural Design'].includes(active);
     document.getElementById('models').hidden = ['Music', 'Just for fun'].includes(active);
   }
   filters.innerHTML = cats.map(c => `<button type="button" data-cat="${esc(c)}">${esc(c)}</button>`).join('');

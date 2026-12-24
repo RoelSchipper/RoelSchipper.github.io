@@ -2,16 +2,30 @@
   {
     "folder": "partial-factors",
     "title": "Partial Factors Explorer",
-    "category": "Structural reliability",
+    "category": "Structural Design",
     "description": "Step through how the reliability index β, the fixed partial factors of EN 1990:2023 and the unity check relate. Adjust the load and resistance distributions and see what a code check really guarantees.",
     "context": "Lecture tool · CIEM5000 Safety & Reliability"
   },
   {
     "folder": "design-point-geometry",
     "title": "Design Point Geometry",
-    "category": "Structural reliability",
+    "category": "Structural Design",
     "description": "Why β is the shortest distance from the mean to the limit state. Normalised load effect and resistance in a plan view, next to a rotatable 3D probability surface.",
     "context": "Lecture tool · CIEM5000 Safety & Reliability"
+  },
+  {
+    "folder": "mohr-coulomb",
+    "title": "Mohr-Coulomb failure criterion",
+    "category": "Structural Design",
+    "description": "Load a triaxial specimen until Mohr's circle touches the failure line. Change the stresses, cohesion and friction angle, and see when the material fails and on which plane it slides.",
+    "context": "Interactive explainer · strength of soil, rock and concrete"
+  },
+  {
+    "folder": "sketch-to-3d",
+    "title": "Sketch to 3D models",
+    "category": "Structural Design",
+    "description": "Hand sketches of structures turned into 3D models. Colour by source to see which parts come from the sketch, which were assumed, and which questions the sketch still leaves open.",
+    "context": "Exploration · design reasoning with sketches"
   },
   {
     "folder": "monty-hall",
@@ -19,13 +33,6 @@
     "category": "Probability",
     "description": "Three doors, one car, two goats. Choose a door, place the car and let the host open a door: an interactive probability tree shows why switching wins with probability 2/3. With the story of Marilyn vos Savant, a video and references.",
     "context": "Interactive explainer · Dutch and English"
-  },
-  {
-    "folder": "sketch-to-3d",
-    "title": "Sketch to 3D models",
-    "category": "Parametric design",
-    "description": "Hand sketches of structures turned into 3D models. Colour by source to see which parts come from the sketch, which were assumed, and which questions the sketch still leaves open.",
-    "context": "Exploration · design reasoning with sketches"
   },
   {
     "folder": "kozijn-preview",

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mohr-Coulomb failure criterion</title>
+<meta name="description" content="Load a triaxial specimen until Mohr's circle touches the Mohr-Coulomb failure line, and see on which plane it slides.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1b1d21;--muted:#5d636d;--line:#e2e0d9;--accent:#00739a;--bg-neutral:#eeece6;--text-danger:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f25;--ink:#eceae5;--muted:#a3a9b4;--line:#323741;--accent:#4fc3e8;--bg-neutral:#2b2f37;--text-danger:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:32px 20px 88px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;margin:0 0 10px;font-weight:600}
+h2{font-size:20px;margin:32px 0 8px;font-weight:600}
+.lead{color:var(--muted);max-width:720px;margin:0 0 22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:center}
+.figs svg{display:block;width:100%;height:auto}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px;margin-top:14px;border-top:1px solid var(--line);padding-top:16px}
+.rw{display:flex;align-items:center;gap:10px;font-size:15px;min-height:36px}
+.rw label{width:28px;color:var(--muted)}
+.rw input{flex:1;min-width:0;accent-color:var(--accent)}
+.rw span{width:80px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.act{display:flex;gap:20px;align-items:center;margin-top:14px;min-height:52px}
+button{font:inherit;font-weight:500;padding:9px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--card);cursor:pointer;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#out{margin:0}
+.t,.ts,.th{fill:var(--ink);font-family:inherit;font-size:14px}
+.ts{font-size:12px;fill:var(--muted)}.th{font-weight:500}
+.txt{max-width:720px}.txt li{margin:6px 0}
+.note{color:var(--muted);font-size:14px;margin-top:28px}
+@media (max-width:760px){.figs,.ctl{grid-template-columns:minmax(0,1fr)}.act{flex-direction:column;align-items:stretch;gap:10px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1 8 5 2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs></svg>
+<main class="wrap">
+<h1>Mohr-Coulomb failure criterion</h1>
+<p class="lead">A plane slides when its shear stress exceeds cohesion plus friction. Hold the lateral stress σ₃ and raise the vertical stress σ₁ until Mohr's circle touches the failure line.</p>
+<div class="panel" id="tool">
+<div class="figs">
+<svg viewBox="0 0 380 210" role="img"><title>Triaxial specimen</title><desc>Vertical stress sigma 1 and lateral stress sigma 3 press on a specimen. The inclined line is the critical plane, along which it slides at failure.</desc><g id="eg"></g></svg>
+<svg viewBox="0 0 380 275" role="img"><title>Mohr's circle and failure line</title><desc>Upper half of the diagram. Point P is the stress on the critical plane; it reaches the failure line at failure.</desc><g id="mg"></g></svg>
+</div>
+<div class="ctl">
+<div class="rw"><label for="s1">σ₁</label><input id="s1" type="range" min="50" max="184.6" step="any" value="120"><span id="s1o"></span></div>
+<div class="rw"><label for="co">c</label><input id="co" type="range" min="0" max="40" step="1" value="10"><span id="coo"></span></div>
+<div class="rw"><label for="s3">σ₃</label><input id="s3" type="range" min="0" max="100" step="5" value="50"><span id="s3o"></span></div>
+<div class="rw"><label for="ph">φ</label><input id="ph" type="range" min="0" max="40" step="1" value="30"><span id="pho"></span></div>
+</div>
+<div class="act"><button id="bf" type="button">Load to failure</button><p id="out" aria-live="polite" aria-atomic="true"></p></div>
+</div>
+<div class="txt">
+<h2>How to read it</h2>
+<ul>
+<li><b>Failure line:</b> |τ| = c + σ·tan φ, with cohesion c and friction angle φ. Only the upper half is drawn; the lower half is its mirror image. Compression is positive.</li>
+<li><b>In principal stresses:</b> failure occurs at σ₁ = σ₃·N + 2c·√N, with N = tan²(45° + φ/2).</li>
+<li><b>Critical plane:</b> it makes an angle α = 45° + φ/2 with the plane on which σ₁ acts. On the circle that angle doubles to 2α = 90° + φ.</li>
+<li><b>Not at maximum shear:</b> the top of the circle has more shear than P, but also more normal stress and therefore more friction.</li>
+<li><b>Confinement helps:</b> a higher σ₃ moves the circle to the right, where it can grow larger before it touches the line.</li>
+<li><b>φ = 0:</b> the line becomes horizontal and only c counts. This is the Tresca criterion, used for undrained clay.</li>
+</ul>
+<h2>Limits of the model</h2>
+<ul>
+<li>For drained behaviour, use effective stresses (σ′ = σ − u) with c′ and φ′. Pore pressure shifts the circle to the left, towards failure.</li>
+<li>The straight line overestimates tensile strength, so models for soil, rock and concrete usually add a tension cut-off.</li>
+<li>The intermediate principal stress σ₂ plays no role in this criterion, and real failure envelopes tend to curve at high pressure.</li>
+</ul>
+<p class="note">Simplified model for learning, not for design calculations.</p>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i),RED='#E24B4A',PU='#7F77DD',OR='#D85A30',G='#878787';
+const f=v=>{const r=Math.round(v*10)/10;return (r===0?0:r).toString().replace('-','−')};
+const ln=(a,b,c,d,s,w,x)=>`<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${s}" stroke-width="${w}" ${x||''}/>`;
+const tx=(x,y,t,c,a)=>`<text class="${c||'ts'}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a||'middle'}" dominant-baseline="central">${t}</text>`;
+const AR='marker-end="url(#arrow)"',DA='stroke-dasharray="4 4"';
+let atFail=false;
+function draw(){
+ const s3=+$('s3').value,c=+$('co').value,pd=+$('ph').value,p=pd*Math.PI/180,al=Math.PI/4+p/2;
+ const N=Math.tan(al)**2,sf=s3*N+2*c*Math.sqrt(N);
+ let s1=atFail?sf:+$('s1').value;
+ s1=Math.min(Math.max(s1,s3),sf);
+ const none=sf<0.01,fail=none||(sf-s1)<0.002*sf;
+ $('s1').min=s3;$('s1').max=Math.max(sf,s3+0.001);$('s1').value=s1;
+ $('s1o').textContent=f(s1)+' kPa';$('s3o').textContent=f(s3)+' kPa';$('coo').textContent=f(c)+' kPa';$('pho').textContent=pd+'°';
+ const C=(s1+s3)/2,R=(s1-s3)/2,Cf=(sf+s3)/2,Rf=(sf-s3)/2;
+ const ox=140,oy=105,w=30,H=65,h=w*Math.tan(al),big=Math.max(sf,1);
+ const dx=fail?-8*Math.cos(al):0,dy=fail?8*Math.sin(al):0;
+ const poly=a=>`<polygon points="${a.map(q=>q.map(v=>v.toFixed(1)).join()).join(' ')}" fill="var(--bg-neutral)" stroke="${G}" stroke-width="1"/>`;
+ let e=poly([[ox+w,oy-h],[ox+w,oy+H],[ox-w,oy+H],[ox-w,oy+h]])+poly([[ox-w+dx,oy-H+dy],[ox+w+dx,oy-H+dy],[ox+w+dx,oy-h+dy],[ox-w+dx,oy+h+dy]]);
+ e+=ln(ox-w,oy+h,ox+w,oy-h,fail?RED:OR,fail?3:1.5,fail?'':DA);
+ const L1=6+22*s1/big,L3=6+22*s3/big;
+ if(s1>0.5){for(const u of [-18,18])e+=ln(ox+u,oy-H-5-L1,ox+u,oy-H-5,PU,1.5,AR)+ln(ox+u,oy+H+5+L1,ox+u,oy+H+5,PU,1.5,AR);e+=tx(ox,oy-H-16,'σ₁','th');}
+ if(s3>0.5){for(const u of [-36,36])e+=ln(ox-w-12-L3,oy+u,ox-w-12,oy+u,PU,1.5,AR)+ln(ox+w+8+L3,oy+u,ox+w+8,oy+u,PU,1.5,AR);e+=tx(ox-w-24,oy,'σ₃','th');}
+ e+=tx(235,oy-10,'Critical plane','ts','start')+tx(235,oy+10,'α = '+f(45+pd/2)+'°','th','start');
+ $('eg').innerHTML=e;
+ const span=Math.max(sf,1),lo=-0.12*span,hi=1.12*span,k=320/(hi-lo),x0=30,ay=205;
+ const X=v=>x0+(v-lo)*k,Y=v=>ay-v*k;
+ const top=(ay-14)/k,t=Math.tan(p);
+ let xe=hi;if(t>0)xe=Math.min(hi,(top-c)/t);
+ let g=ln(14,ay,356,ay,G,1,AR)+tx(368,ay,'σ','th')+ln(X(0),ay+8,X(0),14,G,1,AR)+tx(X(0)-14,16,'τ','th');
+ const half=(cc,r,s,wd,x)=>`<path d="M ${X(cc-r).toFixed(1)} ${ay} A ${(r*k).toFixed(1)} ${(r*k).toFixed(1)} 0 0 1 ${X(cc+r).toFixed(1)} ${ay}" fill="none" stroke="${s}" stroke-width="${wd}" ${x||''}/>`;
+ if(!none&&!fail)g+=half(Cf,Rf,G,1,DA);
+ g+=ln(X(0),Y(c),X(xe),Y(c+xe*t),RED,2);
+ if(c*k>14)g+=ln(X(0)-6,ay-1,X(0)-6,Y(c)+1,RED,1)+tx(X(0)-16,(ay+Y(c))/2,'c','th');
+ if(R*k>0.5)g+=half(C,R,PU,2);
+ const px=X(C-R*Math.sin(p)),py=Y(R*Math.cos(p)),cx=X(C);
+ if(R*k>16){
+  const ra=R*k*0.3,A=2*al;
+  g+=ln(cx,ay,px,py,OR,1.5)+`<path d="M ${(cx+ra).toFixed(1)} ${ay} A ${ra.toFixed(1)} ${ra.toFixed(1)} 0 0 0 ${(cx+ra*Math.cos(A)).toFixed(1)} ${(ay-ra*Math.sin(A)).toFixed(1)}" fill="none" stroke="#BA7517" stroke-width="1.5"/>`;
+  if(R*k>36)g+=tx(cx+(ra+14)*Math.cos(al*0.8),ay-(ra+14)*Math.sin(al*0.8),'2α');
+  g+=`<circle cx="${px}" cy="${py}" r="6" fill="${fail?RED:OR}"/>`+tx(px-15*Math.sin(p)-2,py-15*Math.cos(p)-2,'P','th');
+  g+=`<circle cx="${cx}" cy="${ay}" r="3" fill="${G}"/>`;
+ }
+ if((s1-s3)*k>24)g+=tx(X(s3),ay+17,'σ₃')+tx(X(s1),ay+17,'σ₁');
+ g+=ln(30,246,50,246,RED,2)+tx(56,246,'τ = c + σ tan φ','ts','start')+ln(200,246,220,246,G,1,DA)+tx(226,246,'Circle at failure','ts','start');
+ $('mg').innerHTML=g;
+ $('out').innerHTML=none?'No cohesion and no confinement: no strength at all.':(fail?`<span style="color:var(--text-danger);font-weight:500">Failure</span> at σ₁ = ${f(sf)} kPa<br>On the critical plane: σ = ${f(Cf-Rf*Math.sin(p))}, τ = ${f(Rf*Math.cos(p))} kPa`:`Safe: the circle is inside the line<br>Failure would come at σ₁ = ${f(sf)} kPa`);
+}
+$('bf').onclick=()=>{atFail=true;draw();atFail=false;};
+['s1','s3','co','ph'].forEach(i=>$(i).addEventListener('input',draw));
+draw();
+</script>
+<a href="../" id="site-home" aria-label="Terug naar de startpagina / Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+</body>
+</html>
