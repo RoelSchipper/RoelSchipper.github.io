@@ -37,7 +37,7 @@ header p{margin:0}
 </style>
 <header class="w"><h1>Cloud Catcher</h1><p>Tuned C G D G A D</p></header>
 <div id="stage"><div id="strip"><div id="hot" hidden></div></div><div id="line" hidden></div><div id="count" aria-live="off"></div>
-<div id="open"><p id="msg">Open your own copy of the official tab (PDF) to start. It stays on this device.</p><label class="file" id="dlab">1. Choose the song data<input type="file" id="data" accept="application/json,.json"></label><label class="file" id="plab">Choose the PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label></div></div>
+<div id="open"><p id="msg">Loading…</p><label class="file" id="dlab" hidden>1. Choose the song data<input type="file" id="data" accept="application/json,.json"></label><label class="file" id="plab" hidden>Choose the PDF<input type="file" id="pdf" accept="application/pdf,.pdf"></label><p id="buy">No tab yet? <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Buy the official tab and MP3 from Mike Dawes</a> or <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen on Spotify</a></p></div></div>
 <style>
 #neck{display:block;width:100%;height:190px;background:#3a2219;font:500 14px Jost,Futura,sans-serif}
 #neck text{text-anchor:middle;dominant-baseline:central}
@@ -73,6 +73,7 @@ header p{margin:0}
 .key{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.k0{font-weight:500}.ka,.kb{color:#fff;font-weight:700;border-radius:99px;padding:1px 12px;background:#0b62b8}.kb{background:#c4212a}
 #rows{display:grid;gap:20px}.cmp{display:grid;gap:8px;align-content:start}#compare .cmp .a{background:#0b62b8;color:#fff}#compare .cmp .z{background:#c4212a;color:#fff}
 .cmp svg{display:block;max-width:100%;font:500 13px Jost,Futura,sans-serif}.cmp text{text-anchor:middle;dominant-baseline:central}
+#buy a{color:#0b3a6b;font-weight:500}#notes a{color:inherit;font-weight:500}
 #notes{padding-block:4px 80px;max-width:70ch;margin:0}
 #notes p{margin:0 0 8px}
 </style>
@@ -100,7 +101,7 @@ header p{margin:0}
 <div class="r"><label class="t"><input type="checkbox" id="met">Metronome</label><label class="t"><input type="checkbox" id="cin" checked>Count-in</label><label class="t"><input type="checkbox" id="tab">Tab lines only</label><label class="t"><input type="checkbox" id="neckon" checked>Guitar neck</label><button id="other" hidden>Use another PDF</button></div>
 <div class="r"><label for="rev">Reverb</label><input id="rev" type="range" min="0" max="100" step="5" value="40"><output id="revo" for="rev"></output></div>
 </div>
-<div id="notes"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The tab, the recording and the song data file that connects them to this page are not included; without them only the tuner works. Your files are only read in your browser and are never uploaded.</p>
+<div id="notes"><p>Cloud Catcher is written and recorded by Mike Dawes. This is an unofficial practice aid. The official tab and MP3 are part of the <a href="https://www.mikedawes.com/collections/guitar-tab/products/galactic-acid-tab-bundle" target="_blank" rel="noopener">Galactic Acid Tab Bundle</a> on his website. You can also <a href="https://open.spotify.com/track/0cgbUjc8ACjf18wMZnmldK" target="_blank" rel="noopener">listen to the song on Spotify</a>, but the page can’t play Spotify itself. The tab, the recording and the song data file that connects them to this page are not included; without them only the tuner works. Your files are only read in your browser and are never uploaded.</p>
 <p>On the guitar neck, every string that is being played lights up: blue for an open string, yellow for a fretted note or harmonic. The dot shows the fret number. Dashed dots are what comes next. A diamond is a harmonic: touch the string lightly right above that fret. The thinnest string is on top, as in the tab.</p>
 <p>“Original recording” plays your own MP3 at the chosen speed without changing the pitch. Below about 40% it starts to sound grainy; the page’s own guitar stays clear.</p>
 <p>Space plays and pauses. The left and right arrow keys move one bar. You can also drag the music: if it was playing, it carries on from where you let go.</p>
@@ -315,7 +316,7 @@ async function load(data,keep){$('msg').textContent='Reading the tab…';
  }catch(e){console.error(e);$('open').hidden=false;$('msg').textContent=e.message=='match'?'That PDF doesn’t match the song data. Choose the official tab.':'That file could not be read. Choose the tab’s PDF file.'}}
 $('pdf').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.arrayBuffer(),true);e.target.value=''};
 $('open').ondragover=e=>{e.preventDefault();$('open').classList.add('over')};$('open').ondragleave=()=>$('open').classList.remove('over');
-const step=()=>{$('dlab').hidden=!!SONG;$('plab').hidden=!SONG;$('src').disabled=!SONG;if(!SONG)$('msg').textContent='Open your song data file to start. Everything you open stays on this device.'};step();
+const step=()=>{$('dlab').hidden=!!SONG;$('plab').hidden=!SONG;$('src').disabled=!SONG;$('msg').textContent=SONG?'Open your own copy of the official tab (PDF) to start. It stays on this device.':'Open your song data file to start. Everything you open stays on this device.'};step();
 async function takeData(f){try{const t=await f.text(),d=JSON.parse(t);if(d.format!='playalong-1'||!d.BARS||!d.ORDER||!d.REC)throw 0;localStorage.setItem(DKEY,t);location.reload()}catch(e){$('msg').textContent='That is not a song data file for this page. Choose the .json file.'}}
 $('data').onchange=e=>{const f=e.target.files[0];if(f)takeData(f);e.target.value=''};
 S0.notes.forEach(t=>{const p=document.createElement('p');p.textContent=t;$('notes').append(p)});
