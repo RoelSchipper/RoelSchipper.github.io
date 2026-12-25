@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low Cloud · guitar pedal</title>
+<meta name="description" content="A virtual guitar pedal for fingerstyle players: an octave that only follows the thickest strings, delay and reverb. Play it with your own guitar, a recording or the built-in demo.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--board:#2b1912;--board2:#3a2219;--sky:#62b8f4;--ink:#071a30;--white:#fff;--soft:#e9d9cf;--lamp:#ffd447}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--board);color:var(--white);font:400 17px/1.5 Jost,"Century Gothic",system-ui,sans-serif;padding-bottom:80px}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header{padding:34px 0 20px}
+h1{font-size:clamp(38px,6vw,62px);line-height:1;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;margin:0 0 10px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}header p{color:var(--soft);font-size:19px;margin:0}
+a{color:var(--sky)}
+button,select{font:500 16px/1.2 Jost,system-ui,sans-serif;color:inherit;min-height:44px;border-radius:8px;border:1.5px solid #8a6a5b;background:var(--board2);padding:8px 14px;cursor:pointer;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=slider]:focus-visible,a:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+button[aria-pressed=true]{background:var(--white);color:var(--ink);border-color:var(--white)}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.src .go{background:var(--lamp);color:var(--ink);border-color:var(--lamp);font-weight:600;min-width:104px}
+.live{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding:14px 16px;background:var(--board2);border-radius:10px;margin-bottom:14px}
+.live[hidden]{display:none}.live label{display:grid;gap:3px;font-size:15px;color:var(--soft)}.live select{background:var(--board);color:#fff}
+.live .chk{display:flex;gap:9px;align-items:center;min-height:44px;color:#fff}input[type=checkbox]{width:20px;height:20px;accent-color:var(--sky)}
+#msg{min-height:1.5em;color:var(--lamp);margin:0 0 10px}
+.pedal{background:var(--sky);color:var(--ink);border-radius:22px;padding:22px 24px 24px;box-shadow:inset 0 2px 0 #a9dbfb,inset 0 -5px 0 #3b93d1,0 18px 30px #150b07}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.name{font-weight:700;font-size:30px;letter-spacing:-.01em}
+.pre{display:flex;flex-wrap:wrap;gap:6px}.pre button,.tun select,#tap{background:transparent;border-color:var(--ink);min-height:40px;padding:6px 12px}
+.pre button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.neck{background:var(--ink);border-radius:12px;padding:12px 14px 8px;color:#fff;margin-bottom:20px}
+.nh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:center;font-size:16px}
+.tun{display:flex;gap:8px;align-items:center}.tun select{border-color:#5b7898;background:var(--ink)}
+.neck svg{display:block;width:100%;height:auto}.scr{overflow-x:auto}.scr svg{min-width:560px}
+#now{font-weight:600;color:var(--lamp)}
+.units{display:grid;grid-template-columns:3fr 4fr 4fr 2fr;gap:0}
+.u{padding:0 16px;border-left:2px solid #3b93d1;display:flex;flex-direction:column}.u:first-child{padding-left:0;border:0}.u:last-child{padding-right:0}
+.u h3{margin:0 0 8px;font-size:21px;font-weight:700}
+.ks{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 4px;flex:1;align-content:start}
+.k{text-align:center;font-size:15px;line-height:1.2}.k b{display:block;font-weight:600}.k span{display:block}
+.k [role=slider]{width:72px;height:72px;margin:0 auto 3px;cursor:ns-resize;touch-action:none;border-radius:50%}
+.k svg{width:100%;height:100%;display:block;pointer-events:none}
+.sw{display:flex;align-items:center;gap:12px;margin-top:16px}
+.sw button{width:58px;height:58px;min-height:0;border-radius:50%;border:5px solid #cfd6dc;background:#8d99a4;padding:0;box-shadow:0 3px 0 #2c6f9f;flex:none}
+.sw button:active{transform:translateY(2px);box-shadow:none}.sw button[aria-pressed=true]{background:#8d99a4;border-color:#cfd6dc}
+.led{width:15px;height:15px;border-radius:50%;background:#5d1f1b;flex:none}.on .led{background:#ff3b2f;box-shadow:0 0 10px #ff3b2f}
+.sw span:last-child{font-size:15px}
+.mt{height:9px;border-radius:5px;background:#2f7fb8;overflow:hidden;margin:5px 0 10px}.mt i{display:block;height:100%;width:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}.mt i.hot{background:#c4160b}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:34px 44px;padding-top:44px}
+.more li{margin-bottom:6px}.more ul{padding-left:20px;margin:0 0 12px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-top:1px solid #664436;font-weight:400}th{font-weight:600}
+#lagOut{font-size:22px;font-weight:600;color:var(--lamp);margin-top:10px;min-height:1.5em}
+small{font-size:15px;color:var(--soft)}
+@media(max-width:900px){.units{grid-template-columns:1fr 1fr;gap:26px 0}.u:nth-child(3){padding-left:0;border:0}.u:nth-child(2){padding-right:0}.more{grid-template-columns:1fr}}
+@media(max-width:560px){.units{grid-template-columns:1fr}.u,.u:nth-child(n){padding:0;border:0}.ks{grid-template-columns:repeat(4,1fr)}.pedal{padding:18px 16px 22px}.k [role=slider]{width:64px;height:64px}}
+</style></head><body>
+<div class="w">
+<header><h1>Low Cloud</h1>
+<p>A guitar pedal in your browser, for fingerstyle players. The octave adds a bass under your thickest strings only; delay and reverb do the rest. The idea comes from the sound of Mike Dawes.</p></header>
+<div class="src" role="group" aria-label="Sound source">
+<button class="go" id="go">Play</button>
+<button data-src="demo" aria-pressed="true">Demo guitar</button><button data-src="live" aria-pressed="false">My guitar</button><button data-src="file" aria-pressed="false">A recording…</button>
+<input type="file" id="file" accept="audio/*" hidden></div>
+<div class="live" id="live" hidden>
+<label>Input<select id="dev"><option value="">Default input</option></select></label>
+<label>Socket<select id="chan"><option value="0">Input 1</option><option value="1">Input 2</option><option value="2">1 + 2 mixed</option></select></label>
+<label id="outL">Listen through<select id="sink"><option value="">Default output</option></select></label>
+<label class="chk"><input type="checkbox" id="wet"> Effects only (Direct Monitor is on)</label></div>
+<p id="msg" role="status"></p>
+<main class="pedal" aria-label="Low Cloud pedal">
+<div class="top"><span class="name">Low Cloud</span><div class="pre" role="group" aria-label="Presets" id="pre"></div></div>
+<div class="neck"><div class="nh"><span>Notes that get the octave <span id="now"></span></span><label class="tun">Tuning<select id="tun"></select></label></div><div class="scr"><svg id="nk" viewBox="0 0 1000 178" role="img" aria-label="Guitar neck showing which notes get the octave"></svg></div></div>
+<div class="units">
+<section class="u" data-u="oct"><h3>Octave</h3><div class="ks"></div><div class="sw"><button aria-label="Octave on or off"></button><span class="led"></span><span>Key 1</span></div></section>
+<section class="u" data-u="del"><h3>Delay</h3><div class="ks"></div><div class="sw"><button aria-label="Delay on or off"></button><span class="led"></span><span>Key 2</span><button id="tap" style="all:unset"></button></div></section>
+<section class="u" data-u="rev"><h3>Reverb</h3><div class="ks"></div><div class="sw"><button aria-label="Reverb on or off"></button><span class="led"></span><span>Key 3</span></div></section>
+<section class="u" data-u="io"><h3>Level</h3><div class="ks" style="grid-template-columns:1fr"></div></section>
+</div></main>
+<div class="more">
+<section><h2>Playing your own guitar</h2><ul>
+<li>Use headphones. Speakers near the guitar can start to howl.</li>
+<li>Plug the guitar into your audio interface, choose <b>My guitar</b>, press <b>Play</b> and allow the microphone.</li>
+<li>Turn <b>Input</b> up until loud notes nearly fill the bar without turning it red.</li>
+<li>A browser is late: often 30 to 60 ms. If your interface has a Direct Monitor switch, turn it on and tick <b>Effects only</b>. You then hear your dry guitar at once.</li></ul></section>
+<section><h2>Measure the lag on your computer</h2>
+<p>Connect a cable from an output of your interface to the chosen input and turn Direct Monitor off. Choose <b>My guitar</b>, press <b>Play</b>, then start the test. It plays five short clicks, so take your headphones off.</p>
+<button id="lag">Start lag test</button><div id="lagOut" role="status"></div></section>
+<section><h2>How it follows Mike’s set-up</h2><table>
+<tr><th>On his board</th><th>Here</th></tr>
+<tr><td>Boss OC-3 octave, fed by a separate magnetic pickup</td><td>Octave below the Range note, from one signal</td></tr>
+<tr><td>Strymon TimeLine delay</td><td>Delay with repeats that wander left and right</td></tr>
+<tr><td>TC Electronic Hall of Fame 2 reverb</td><td>Reverb of 0.5 to 12 seconds</td></tr></table>
+<p style="margin-top:12px"><small>The gear comes from <a href="https://www.premierguitar.com/gear/rig-rundown-mike-dawes" target="_blank" rel="noopener">Premier Guitar’s Rig Rundown</a>. His settings are not published there, so the presets are starting points, to be tuned by ear. Not affiliated with Mike Dawes or these brands.</small></p></section>
+<section><h2>Why the high notes stay clean</h2>
+<p>The sound is split into 19 narrow bands. In each band the pedal measures the pitch, and slows the vibration to half speed, which is one octave down. Bands that measure a pitch above <b>Range</b> stay silent, even in the middle of a chord.</p>
+<p>It listens to pitch, not to strings. A note high up the sixth string counts as a high note; the neck above shows where that begins.</p>
+<p><small>All sound stays in your browser. Nothing is uploaded.</small></p></section>
+</div></div>
+<script type="text/plain" id="dsp">
+// Audio engine. Runs inside an AudioWorklet; every block of 128 samples passes through process().
+const TAU = Math.PI * 2;
+
+// Octave down for the low notes only.
+// The input is split into narrow bands. In each band the phase is followed and played back at half
+// speed, which is exactly one octave lower. A band only sounds if the frequency measured in it is
+// below the Range setting, so notes on the thin strings never reach the octave.
+class LowOctave {
+  constructor(fs) {
+    this.fs = fs; this.range = 131; this.growl = 0.35;
+    const f = []; for (let c = 52; c < 420; c *= Math.pow(2, 1 / 6)) f.push(c);
+    const n = this.n = f.length, F = () => new Float64Array(n);
+    this.pr = F(); this.pi = F(); this.g = F();
+    this.ar = F(); this.ai = F(); this.br = F(); this.bi = F(); this.cr = F(); this.ci = F();
+    this.ph = F(); this.th = F(); this.w = F(); this.mag = F();
+    this.sg = F().fill(1); this.tg = F().fill(1); this.gate = F();
+    this.order = Array.from({ length: n }, (_, i) => i);
+    f.forEach((c, k) => {
+      const r = Math.exp(-Math.PI * c * 0.45 / fs), a = TAU * c / fs;
+      this.pr[k] = r * Math.cos(a); this.pi[k] = r * Math.sin(a); this.g[k] = 1 - r;
+    });
+    let peak = 0; // level of a steady tone summed over the bands, used to normalise
+    for (const t of [80, 110, 150]) {
+      let s = 0;
+      for (let k = 0; k < n; k++) {
+        const a = TAU * t / fs, re = 1 - (this.pr[k] * Math.cos(a) + this.pi[k] * Math.sin(a)),
+          im = this.pr[k] * Math.sin(a) - this.pi[k] * Math.cos(a);
+        s += Math.pow(this.g[k] / Math.hypot(re, im), 3);
+      }
+      peak += s / 3;
+    }
+    this.norm = 3.4 / peak; this.tick = 0;
+    this.slew = 1 - Math.exp(-1 / (0.004 * fs)); this.fsm = 1 - Math.exp(-1 / (0.004 * fs));
+    this.note = 0; this.level = 0;
+  }
+  // 1 = full octave, 0 = none. Fades out over one and a half semitones above Range.
+  static weight(freq, range) {
+    if (freq < 40) return 0;
+    const x = 1 - Math.log2(freq / range) * 8;
+    return x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x);
+  }
+  align() {
+    const { n, mag, w, th, tg, order, fs } = this;
+    order.sort((a, b) => mag[b] - mag[a]);
+    for (const k of order) { // neighbouring bands that follow the same note must not cancel each other
+      const nb = k === 0 ? 1 : k === n - 1 ? n - 2 : mag[k - 1] > mag[k + 1] ? k - 1 : k + 1;
+      if (mag[nb] > mag[k] && Math.abs(w[nb] - w[k]) < 0.06 * Math.abs(w[nb]))
+        tg[k] = tg[nb] * (Math.cos(th[k] - th[nb]) < 0 ? -1 : 1);
+    }
+    let best = 0, bm = 0;
+    for (let k = 0; k < n; k++) {
+      const f = w[k] * fs / TAU; this.gate[k] = LowOctave.weight(f, this.range);
+      const m = mag[k] * this.gate[k]; if (m > bm) { bm = m; best = f; }
+    }
+    this.note = best; this.level = bm * 2;
+  }
+  tickSample(x) {
+    const n = this.n, t = this.growl; let out = 0;
+    for (let k = 0; k < n; k++) {
+      const pr = this.pr[k], pi = this.pi[k], g = this.g[k];
+      let r = g * x + pr * this.ar[k] - pi * this.ai[k], i = pr * this.ai[k] + pi * this.ar[k];
+      this.ar[k] = r; this.ai[k] = i;
+      let r2 = g * r + pr * this.br[k] - pi * this.bi[k], i2 = g * i + pr * this.bi[k] + pi * this.br[k];
+      this.br[k] = r2; this.bi[k] = i2;
+      r = g * r2 + pr * this.cr[k] - pi * this.ci[k]; i = g * i2 + pr * this.ci[k] + pi * this.cr[k];
+      this.cr[k] = r; this.ci[k] = i;
+      const m = Math.sqrt(r * r + i * i); this.mag[k] = m;
+      if (m < 1e-6) continue;
+      const p = Math.atan2(i, r); let d = p - this.ph[k]; this.ph[k] = p;
+      if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+      this.w[k] += this.fsm * (d - this.w[k]);
+      let th = this.th[k] + d * 0.5; if (th > TAU) th -= TAU; else if (th < 0) th += TAU; this.th[k] = th;
+      this.sg[k] += this.slew * (this.tg[k] - this.sg[k]);
+      if (this.gate[k] === 0) continue;
+      const c = Math.cos(th) * this.sg[k], c2 = 2 * c * c - this.sg[k] * this.sg[k];
+      // overtones of the new low note, so it can also be heard on small speakers
+      out += m * this.gate[k] * (c + t * (0.7 * c2 + 0.6 * (2 * c * c2 - c)));
+    }
+    if (++this.tick >= 32) { this.tick = 0; this.align(); }
+    return out * this.norm;
+  }
+}
+
+class Line { // delay line with interpolated reading
+  constructor(len) { let s = 1; while (s < len + 4) s *= 2; this.b = new Float32Array(s); this.m = s - 1; this.i = 0; }
+  write(x) { this.b[this.i] = x; this.i = (this.i + 1) & this.m; }
+  read(d) { const q = this.i - 1 - d, f = Math.floor(q), a = q - f; return this.b[f & this.m] * (1 - a) + this.b[(f + 1) & this.m] * a; }
+}
+
+class Delay {
+  constructor(fs) {
+    this.fs = fs; this.l = new Line(fs * 1.6); this.r = new Line(fs * 1.6); this.t = 0.42 * fs; this.target = this.t;
+    this.fb = 0.35; this.lpL = this.lpR = this.hpL = this.hpR = 0; this.k = 0.4; this.ph = 0; this.o = [0, 0];
+    this.h = 1 - Math.exp(-TAU * 110 / fs);
+  }
+  set(ms, fb, tone) { this.target = ms / 1000 * this.fs; this.fb = fb; this.k = 1 - Math.exp(-TAU * tone / this.fs); }
+  run(x) {
+    this.t += (this.target - this.t) * 0.00025;
+    this.ph += TAU * 0.35 / this.fs; if (this.ph > TAU) this.ph -= TAU;
+    const m = Math.sin(this.ph) * this.fs * 0.0004;
+    const l = this.l.read(this.t + m), r = this.r.read(this.t - m);
+    this.lpL += this.k * (l - this.lpL); this.lpR += this.k * (r - this.lpR);
+    this.hpL += this.h * (this.lpL - this.hpL); this.hpR += this.h * (this.lpR - this.hpR); // keeps bass out of the repeats
+    const a = this.lpL - this.hpL, b = this.lpR - this.hpR;
+    this.l.write(x + b * this.fb); this.r.write(a * this.fb + x * 0.35); // repeats wander left and right
+    this.o[0] = a; this.o[1] = b; return this.o;
+  }
+}
+
+class Reverb { // eight delay lines feeding each other
+  constructor(fs) {
+    const s = fs / 48000; this.fs = fs;
+    this.d = [1433, 1801, 2137, 2551, 2963, 3319, 3761, 4217].map(v => Math.round(v * s));
+    this.L = this.d.map(v => new Line(v + 64)); this.g = new Float64Array(8); this.lp = new Float64Array(8); this.v = new Float64Array(8);
+    this.pre = new Line(fs * 0.2); this.pd = 0.02 * fs; this.k = 0.5; this.hp = 0; this.h = 1 - Math.exp(-TAU * 130 / fs);
+    this.ap = [211, 337, 557, 859].map(v => ({ n: Math.round(v * s), l: new Line(Math.round(v * s) + 4) }));
+    this.ph = 0; this.o = [0, 0]; this.set(4, 20, 5000);
+  }
+  set(sec, pre, tone) {
+    this.d.forEach((d, i) => this.g[i] = Math.pow(10, -3 * d / (sec * this.fs)));
+    this.target = pre / 1000 * this.fs; this.k = 1 - Math.exp(-TAU * tone / this.fs);
+  }
+  run(x) {
+    this.pd += (this.target - this.pd) * 0.0005;
+    this.pre.write(x); x = this.pre.read(this.pd);
+    this.hp += this.h * (x - this.hp); x -= this.hp;
+    for (const a of this.ap) { const z = a.l.read(a.n - 1), y = z - 0.62 * x; a.l.write(x + 0.62 * y); x = y; }
+    this.ph += TAU * 0.6 / this.fs; if (this.ph > TAU) this.ph -= TAU;
+    const m = Math.sin(this.ph) * 9 + 10, v = this.v; let s = 0;
+    for (let i = 0; i < 8; i++) {
+      const z = this.L[i].read(this.d[i] - 1 + (i === 2 ? m : i === 5 ? 20 - m : 0)) * this.g[i];
+      this.lp[i] += this.k * (z - this.lp[i]); v[i] = this.lp[i]; s += v[i];
+    }
+    s *= 0.25; let l = 0, r = 0;
+    for (let i = 0; i < 8; i++) { this.L[i].write(v[i] - s + (i & 1 ? -x : x) * 0.35); if (i & 1) r += v[i] * (i & 2 ? -1 : 1); else l += v[i] * (i & 2 ? -1 : 1); }
+    this.o[0] = l; this.o[1] = r; return this.o;
+  }
+}
+
+class Pedal {
+  constructor(fs) {
+    this.fs = fs; this.oct = new LowOctave(fs); this.del = new Delay(fs); this.rev = new Reverb(fs);
+    this.p = { input: 1, output: 0.8, octOn: 1, octLevel: 0.6, delOn: 1, delMix: 0.25, revOn: 1, revMix: 0.35, dry: 1, range: 131, growl: 0.35, time: 420, repeats: 0.35, delTone: 3500, decay: 4, pre: 20, revTone: 5000 };
+    this.s = { ...this.p }; this.a = 1 - Math.exp(-1 / (0.02 * fs)); this.set({});
+  }
+  set(q) {
+    Object.assign(this.p, q); const p = this.p;
+    this.oct.range = p.range; this.oct.growl = p.growl;
+    this.del.set(p.time, p.repeats, p.delTone); this.rev.set(p.decay, p.pre, p.revTone);
+  }
+  run(inp, L, R) {
+    const s = this.s, p = this.p, a = this.a; let pi = 0, po = 0;
+    for (let n = 0; n < inp.length; n++) {
+      s.input += a * (p.input - s.input); s.output += a * (p.output - s.output); s.dry += a * (p.dry - s.dry);
+      s.octLevel += a * (p.octLevel * p.octOn * 3 - s.octLevel); // 33 % = as loud as the note itself
+      s.delMix += a * (p.delMix * p.delOn * 2 - s.delMix); s.revMix += a * (p.revMix * p.revOn * 2 - s.revMix);
+      const x = inp[n] * s.input; pi = Math.max(pi, Math.abs(x));
+      const o = this.oct.tickSample(x) * s.octLevel;
+      const d = this.del.run(p.delOn ? x + o : 0), dl = d[0] * s.delMix, dr = d[1] * s.delMix;
+      const r = this.rev.run(p.revOn ? x + o + (dl + dr) * 0.5 : 0);
+      const c = x * s.dry + o;
+      let l = (c + dl + r[0] * s.revMix) * s.output, q = (c + dr + r[1] * s.revMix) * s.output;
+      l = Math.abs(l) > 0.7 ? Math.sign(l) * (0.7 + 0.3 * Math.tanh((Math.abs(l) - 0.7) / 0.3)) : l; // never clips hard
+      q = Math.abs(q) > 0.7 ? Math.sign(q) * (0.7 + 0.3 * Math.tanh((Math.abs(q) - 0.7) / 0.3)) : q;
+      L[n] = l; R[n] = q; po = Math.max(po, Math.abs(l), Math.abs(q));
+    }
+    this.inPeak = pi; this.outPeak = po;
+  }
+}
+
+class PedalNode extends AudioWorkletProcessor {
+  constructor() {
+    super(); this.pedal = new Pedal(sampleRate); this.x = new Float32Array(128); this.chan = 0; this.c = 0; this.lvl = [0, 0]; this.lag = null;
+    this.port.onmessage = e => { const d = e.data; if (d.p) this.pedal.set(d.p); if ('chan' in d) this.chan = d.chan; if (d.lag) this.lag = { n: 0, noise: 0, hits: [], from: -1 }; };
+  }
+  process(inp, out) {
+    const i = inp[0], L = out[0][0], R = out[0][1] || new Float32Array(128), x = this.x;
+    const a = i[0], b = i[1] || a;
+    for (let n = 0; n < 128; n++) x[n] = !a ? 0 : this.chan === 0 ? a[n] : this.chan === 1 ? b[n] : (a[n] + b[n]) / 2;
+    if (this.lag) return this.test(x, L, R);
+    this.pedal.run(x, L, R);
+    this.lvl[0] = Math.max(this.lvl[0], this.pedal.inPeak); this.lvl[1] = Math.max(this.lvl[1], this.pedal.outPeak);
+    if (++this.c >= 16) { const o = this.pedal.oct; this.port.postMessage({ lvl: this.lvl, note: o.level > 0.002 && this.pedal.p.octOn ? o.note : 0 }); this.c = 0; this.lvl = [0, 0]; }
+    return true;
+  }
+  test(x, L, R) { // plays a click and counts samples until it comes back
+    const T = this.lag, gap = Math.round(sampleRate * 0.5);
+    for (let n = 0; n < 128; n++, T.n++) {
+      L[n] = R[n] = 0; const v = Math.abs(x[n]);
+      if (T.n < gap) { if (T.n > gap / 4) T.noise = Math.max(T.noise, v); continue; }
+      const k = Math.floor(T.n / gap), q = T.n % gap;
+      if (k <= 5 && q < 48) L[n] = R[n] = 0.6 * Math.sin(q / 48 * TAU * 3);
+      if (q === 0) T.from = T.n;
+      if (T.from >= 0 && v > Math.max(0.02, T.noise * 4)) { T.hits.push((T.n - T.from) / sampleRate * 1000); T.from = -1; }
+      if (k > 5) { this.port.postMessage({ lagResult: T.hits }); this.lag = null; L.fill(0); R.fill(0); return true; }
+    }
+    return true;
+  }
+}
+registerProcessor('low-cloud', PedalNode);
+</script>
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const N = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const midi = f => 69 + 12 * Math.log2(f / 440), hz = m => 440 * 2 ** ((m - 69) / 12), nm = m => N[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+const pct = v => Math.round(v * 100) + ' %', khz = v => (v / 1000).toFixed(1) + ' kHz';
+// key: [unit, label, min, max, logarithmic, text]
+const K = {
+  range: ['oct', 'Range', 73.42, 330, 1, v => 'up to ' + nm(Math.round(midi(v)))], octLevel: ['oct', 'Level', 0, 1, 0, pct], growl: ['oct', 'Growl', 0, 1, 0, pct],
+  time: ['del', 'Time', 60, 1400, 1, v => Math.round(v) + ' ms'], repeats: ['del', 'Repeats', 0, .9, 0, pct], delTone: ['del', 'Tone', 600, 10000, 1, khz], delMix: ['del', 'Mix', 0, 1, 0, pct],
+  decay: ['rev', 'Decay', .5, 12, 1, v => v.toFixed(1) + ' s'], pre: ['rev', 'Pre-delay', 0, 150, 0, v => Math.round(v) + ' ms'], revTone: ['rev', 'Tone', 800, 12000, 1, khz], revMix: ['rev', 'Mix', 0, 1, 0, pct],
+  input: ['io', 'Input', .1, 8, 1, v => (20 * Math.log10(v)).toFixed(0).replace('-0', '0') + ' dB'], output: ['io', 'Output', 0, 1.5, 0, pct] };
+const PRE = {
+  'Open sky': { octOn: 1, delOn: 1, revOn: 1, range: 130.81, octLevel: .42, growl: .35, time: 430, repeats: .35, delTone: 3500, delMix: .24, decay: 5, pre: 25, revTone: 5500, revMix: .4 },
+  'Walking bass': { octOn: 1, delOn: 1, revOn: 1, range: 146.83, octLevel: .65, growl: .5, time: 280, repeats: .15, delTone: 3000, delMix: .1, decay: 1.6, pre: 10, revTone: 5000, revMix: .2 },
+  'Above the clouds': { octOn: 1, delOn: 1, revOn: 1, range: 110, octLevel: .38, growl: .25, time: 620, repeats: .55, delTone: 2600, delMix: .3, decay: 10, pre: 45, revTone: 4200, revMix: .42 },
+  'Dry guitar': { octOn: 0, delOn: 0, revOn: 0 } };
+const TUN = { 'DADGAD': [38,45,50,55,57,62], 'Standard': [40,45,50,55,59,64], 'Drop D': [38,45,50,55,59,64], 'Open D': [38,45,50,54,57,62], 'CGDGAD': [36,43,50,55,57,62] };
+const P = { input: 1, output: .8, dry: 1, ...PRE['Open sky'] }; let preset = 'Open sky', tuning = 'DADGAD';
+const store = { get() { try { return JSON.parse(localStorage.getItem('low-cloud') || '{}'); } catch { return {}; } }, set() { try { localStorage.setItem('low-cloud', JSON.stringify({ P: { ...P, dry: 1 }, preset, tuning })); } catch {} } };
+{ const s = store.get(); if (s.P) for (const k in P) if (Number.isFinite(s.P[k])) P[k] = s.P[k]; if ('preset' in s) preset = s.preset; if (TUN[s.tuning]) tuning = s.tuning; }
+let ctx, node, src, stream, source = 'demo', playing = false, fileBuf, demoBuf;
+const msg = t => $('#msg').textContent = t || '';
+const send = () => { if (node) node.port.postMessage({ p: P }); store.set(); };
+
+// knobs
+const toPos = (k, v) => { const [, , a, b, l] = K[k]; return l ? Math.log(v / a) / Math.log(b / a) : (v - a) / (b - a); };
+const toVal = (k, x) => { const [, , a, b, l] = K[k]; x = Math.min(1, Math.max(0, x)); let v = l ? a * (b / a) ** x : a + (b - a) * x; return k === 'range' ? hz(Math.round(midi(v))) : v; };
+const knobs = {};
+for (const k in K) {
+  const [u, label] = K[k], d = document.createElement('div'); d.className = 'k';
+  d.innerHTML = `<div role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 72 72"><path d="M18.3 57.2A27.5 27.5 0 1 1 53.7 57.2" fill="none" stroke="#3b93d1" stroke-width="5" stroke-linecap="round"/><path class="arc" pathLength="100" d="M18.3 57.2A27.5 27.5 0 1 1 53.7 57.2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="36" r="21" fill="#071a30"/><g class="pt"><path d="M36 17v11" stroke="#ffd447" stroke-width="4" stroke-linecap="round"/></g></svg></div><b>${label}</b><span></span>`;
+  $(`[data-u=${u}] .ks`).append(d);
+  const s = d.firstChild, turn = x => { P[k] = toVal(k, x); if (u !== 'io') preset = ''; draw(); send(); };
+  let y0, x0, p0;
+  s.onpointerdown = e => { s.setPointerCapture(e.pointerId); y0 = e.clientY; x0 = e.clientX; p0 = toPos(k, P[k]); s.focus(); e.preventDefault(); };
+  s.onpointermove = e => { if (y0 != null) turn(p0 + (y0 - e.clientY + e.clientX - x0) / (e.shiftKey ? 800 : 180)); };
+  s.onpointerup = s.onpointercancel = () => y0 = null;
+  s.ondblclick = () => { const v = (PRE[preset] || PRE['Open sky'])[k] ?? { input: 1, output: .8 }[k]; turn(toPos(k, v)); };
+  s.addEventListener('wheel', e => { if (document.activeElement !== s) return; e.preventDefault(); turn(toPos(k, P[k]) - Math.sign(e.deltaY) * step(k)); }, { passive: false });
+  s.onkeydown = e => { const q = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key], x = toPos(k, P[k]);
+    if (q) turn(x + q * step(k)); else if (e.key === 'Home') turn(0); else if (e.key === 'End') turn(1); else return; e.preventDefault(); };
+  knobs[k] = d;
+}
+function step(k) { return k === 'range' ? 1 / Math.round(midi(330) - midi(73.42)) : .02; }
+
+// neck
+const weight = f => { const x = 1 - Math.log2(f / P.range) * 8; return x >= 1 ? 1 : x <= 0 ? 0 : x * x * (3 - 2 * x); };
+let dots = [];
+function neck() {
+  const t = TUN[tuning], X = f => f === 0 ? 40 : 66 + (f - .5) * 76, Y = s => 14 + s * 26; let h = '';
+  h += '<rect x="64" y="8" width="5" height="142" fill="#fff"/>';
+  for (let f = 1; f <= 12; f++) h += `<path d="M${66 + f * 76} 8v142" stroke="#4c6785" stroke-width="2"/>` + ([3,5,7,9,12].includes(f) ? `<text x="${X(f)}" y="172" fill="#b9cbe0" font-size="17" text-anchor="middle" font-family="Jost,sans-serif">${f}</text>` : '');
+  dots = [];
+  for (let s = 0; s < 6; s++) { const m = t[5 - s], y = Y(s); h += `<path d="M66 ${y}H984" stroke="#c9d3dd" stroke-width="${1 + s * .6}"/>`; }
+  for (let s = 0; s < 6; s++) for (let f = 0; f <= 12; f++) { const m = t[5 - s] + f, w = weight(hz(m)); 
+    if (f === 0 || w > .15) { dots.push(m); h += `<g data-m="${m}"><rect x="${X(f) - 21}" y="${Y(s) - 11}" width="42" height="22" rx="11" fill="${w > .15 ? '#62b8f4' : '#071a30'}" fill-opacity="${w > .15 ? .35 + .65 * w : 1}"/><text x="${X(f)}" y="${Y(s) + 6}" font-size="16" font-weight="600" text-anchor="middle" font-family="Jost,sans-serif" fill="${w > .6 ? '#071a30' : w > .15 ? '#fff' : '#8fa5bd'}">${nm(m)}</text></g>`; } }
+  $('#nk').innerHTML = h;
+}
+let lit = 0;
+function light(f) { const m = f ? Math.round(midi(f)) : 0; if (m === lit) return; lit = m;
+  $$('#nk g').forEach(g => g.firstChild.setAttribute('stroke', +g.dataset.m === m && m ? '#ffd447' : 'none'));
+  $$('#nk g rect').forEach(r => r.setAttribute('stroke-width', 4));
+  $('#now').textContent = m ? `${nm(m)} → ${nm(m - 12)}` : ''; }
+
+let neckKey = '';
+function draw() {
+  for (const k in K) { const x = toPos(k, P[k]), d = knobs[k], s = d.firstChild, t = K[k][5](P[k]);
+    $('.pt', d).setAttribute('transform', `rotate(${-140 + 280 * x} 36 36)`); $('.arc', d).setAttribute('stroke-dasharray', `${x * 100} 200`); $('.arc', d).style.opacity = x < .005 ? 0 : 1;
+    d.lastChild.textContent = t; s.setAttribute('aria-valuenow', Math.round(x * 100)); s.setAttribute('aria-valuetext', t); }
+  for (const u of ['oct', 'del', 'rev']) { const e = $(`[data-u=${u}]`); e.classList.toggle('on', !!P[u + 'On']); $('.sw button', e).setAttribute('aria-pressed', !!P[u + 'On']); }
+  $$('#pre button').forEach(b => b.setAttribute('aria-pressed', b.textContent === preset));
+  const key = P.range + tuning; if (key !== neckKey) { neckKey = key; neck(); lit = -1; light(0); }
+}
+for (const n in PRE) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { Object.assign(P, PRE[n]); preset = n; draw(); send(); }; $('#pre').append(b); }
+for (const n in TUN) $('#tun').add(new Option(n)); $('#tun').value = tuning; $('#tun').onchange = e => { tuning = e.target.value; draw(); store.set(); };
+const foot = u => { P[u + 'On'] = P[u + 'On'] ? 0 : 1; preset = ''; draw(); send(); };
+['oct', 'del', 'rev'].forEach((u, i) => { $(`[data-u=${u}] .sw button`).onclick = () => foot(u); addEventListener('keydown', e => { if (e.key === String(i + 1) && !/INPUT|SELECT/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !e.altKey) foot(u); }); });
+{ const t = $('#tap'); t.removeAttribute('style'); t.textContent = 'Tap tempo'; t.style.cssText = 'width:auto;height:auto;border-radius:8px;border:1.5px solid #071a30;background:transparent;box-shadow:none;padding:8px 10px;min-height:44px'; let last = 0;
+  t.onclick = () => { const n = performance.now(), d = n - last; last = n; if (d > 60 && d < 1400) { P.time = d; preset = ''; draw(); send(); } }; }
+$('[data-u=io]').insertAdjacentHTML('beforeend', '<div style="margin-top:14px;font-size:15px">In<div class="mt"><i id="mi"></i></div>Out<div class="mt"><i id="mo"></i></div></div>');
+
+// a short phrase of plucked strings, calculated here
+function demo(fs) {
+  const beat = 60 / 84 / 2, bass = [38, 45, 43, 45], top = [[62,57,66,62,57,69,66], [61,57,64,69,64,61,57], [62,59,67,62,59,66,62], [64,57,62,61,57,64,61]], len = Math.round(beat * 32 * fs), b = new Float32Array(len); let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 1073741823 - 1;
+  const pluck = (m, at, v, sec) => { const T = fs / hz(m) - .5, L = Math.floor(T), fr = T - L, n = Math.round(sec * fs), y = new Float32Array(n), br = m < 50 ? .3 : .45; let lp = 0, dc = 0;
+    const at0 = .22 * T; // string pulled aside at about a fifth of its length, plus a little finger noise
+    for (let i = 0; i < L + 2; i++) { lp += br * ((i < at0 ? 1 : -.22 / .78) + .25 * rnd() - lp); y[i] = lp; dc += lp / (L + 2); } for (let i = 0; i < L + 2; i++) y[i] -= dc;
+    const g = m < 50 ? .997 : .994; for (let i = L + 2; i < n; i++) y[i] = g * ((1 - fr) * (y[i - L] + y[i - L - 1]) / 2 + fr * (y[i - L - 1] + (y[i - L - 2] || 0)) / 2);
+    const s = Math.round(at * fs); for (let i = 0; i < n; i++) b[(s + i) % len] += y[i] * v * Math.min(1, (n - i) / (fs * .05)); };
+  bass.forEach((m, k) => { pluck(m, k * 8 * beat, 1.5, beat * 7.5); pluck(m, (k * 8 + 5) * beat, .9, beat * 3); top[k].forEach((t, i) => pluck(t, (k * 8 + i + 1) * beat, .75 + (i % 3 === 1 ? .15 : 0), 1.6)); });
+  let pk = 0; for (const v of b) pk = Math.max(pk, Math.abs(v)); for (let i = 0; i < len; i++) b[i] *= .55 / pk; return b;
+}
+async function boot() {
+  if (ctx) return;
+  if (!window.AudioWorkletNode) throw Error('This browser is too old for live sound. Try a recent Chrome or Edge.');
+  ctx = new AudioContext({ latencyHint: 0 });
+  const url = URL.createObjectURL(new Blob([$('#dsp').textContent], { type: 'text/javascript' }));
+  await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+  node = new AudioWorkletNode(ctx, 'low-cloud', { numberOfInputs: 1, outputChannelCount: [2] }); node.connect(ctx.destination);
+  node.port.onmessage = e => { const d = e.data;
+    if (d.lvl) { meter('#mi', d.lvl[0]); meter('#mo', d.lvl[1]); light(d.note); }
+    if (d.lagResult) { const h = d.lagResult.sort((a, b) => a - b); $('#lag').disabled = false;
+      $('#lagOut').textContent = h.length >= 3 ? `${h[h.length >> 1].toFixed(0)} ms from output back to input` : 'No click came back. Check the cable, the input and the output level.'; } };
+  window.__pedal = { ctx, node, P };
+}
+const meter = (id, v) => { const e = $(id), x = v > 0 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0; e.style.transform = `scaleX(${Math.min(1, x)})`; e.classList.toggle('hot', v > .97); };
+function stop() { try { src && src.stop && src.stop(); } catch {} src && src.disconnect(); src = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; playing = false; $('#go').textContent = 'Play'; meter('#mi', 0); meter('#mo', 0); light(0); }
+async function start() {
+  msg(); await boot(); await ctx.resume(); stop(); const live = source === 'live';
+  P.dry = live && $('#wet').checked ? 0 : 1; send(); node.port.postMessage({ chan: live ? +$('#chan').value : 2 });
+  if (live) {
+    const id = $('#dev').value;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, latency: { ideal: 0 } } });
+    src = ctx.createMediaStreamSource(stream); await devices();
+    const c = stream.getAudioTracks()[0].getSettings().channelCount; if (c === 1 && $('#chan').value === '1') msg('The browser only gets one channel from this input, so Input 1 and 2 may sound the same.');
+  } else {
+    let b = fileBuf; if (source === 'demo') { if (!demoBuf) { const d = demo(ctx.sampleRate); demoBuf = ctx.createBuffer(1, d.length, ctx.sampleRate); demoBuf.copyToChannel(d, 0); } b = demoBuf; }
+    src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.start();
+  }
+  src.connect(node); playing = true; $('#go').textContent = 'Stop';
+}
+const why = e => ({ NotAllowedError: 'The browser may not use your audio input. Allow the microphone for this page and press Play again.', NotFoundError: 'No audio input found. Connect your interface and press Play again.', OverconstrainedError: 'That input is no longer connected. Choose another one.', NotReadableError: 'Another program is using this input. Close it and press Play again.' }[e.name] || e.message);
+const tryStart = () => start().catch(e => { stop(); msg(why(e)); });
+async function devices() {
+  const l = await navigator.mediaDevices.enumerateDevices(), fill = (s, kind, first) => { const v = s.value; s.length = 0; s.add(new Option(first, '')); l.filter(d => d.kind === kind && d.label && d.deviceId !== 'default').forEach(d => s.add(new Option(d.label, d.deviceId))); s.value = v; if (s.selectedIndex < 0) s.value = ''; };
+  fill($('#dev'), 'audioinput', 'Default input'); fill($('#sink'), 'audiooutput', 'Default output');
+}
+if (!('setSinkId' in (window.AudioContext || {}).prototype)) $('#outL').remove(); else $('#sink').onchange = async e => { try { await boot(); await ctx.setSinkId(e.target.value); } catch (x) { msg('That output could not be opened.'); } };
+$('#go').onclick = () => playing ? stop() : tryStart();
+$$('[data-src]').forEach(b => b.onclick = () => { if (b.dataset.src === 'file') return $('#file').click(); choose(b.dataset.src); });
+function choose(s) { const was = playing; stop(); source = s; $$('[data-src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.src === s)); $('#live').hidden = s !== 'live'; msg(s === 'live' ? 'Put your headphones on, then press Play.' : ''); if (was && s !== 'live') tryStart(); }
+$('#file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await boot(); fileBuf = await ctx.decodeAudioData(await f.arrayBuffer()); choose('file'); $('[data-src=file]').textContent = f.name.length > 28 ? f.name.slice(0, 26) + '…' : f.name; tryStart(); } catch (x) { msg('This file could not be read as sound. Try an MP3 or WAV file.'); } };
+$('#dev').onchange = () => playing && tryStart(); $('#chan').onchange = e => node && node.port.postMessage({ chan: +e.target.value }); $('#wet').onchange = e => { P.dry = e.target.checked ? 0 : 1; send(); };
+$('#lag').onclick = () => { if (!playing || source !== 'live') return $('#lagOut').textContent = 'Choose My guitar and press Play first.'; $('#lag').disabled = true; $('#lagOut').textContent = 'Listening for the clicks…'; node.port.postMessage({ lag: 1 }); };
+draw();
+})();
+</script>
+<a href="../" id="site-home" aria-label="Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a><style>@media print{#site-home{display:none!important}}</style>
+</body></html>
