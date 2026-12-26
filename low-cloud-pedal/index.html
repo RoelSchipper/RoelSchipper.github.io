@@ -83,7 +83,7 @@ small{font-size:15px;color:var(--soft)}
 <li>Use headphones. Speakers near the guitar can start to howl.</li>
 <li>Plug the guitar into your audio interface, choose <b>My guitar</b>, press <b>Play</b> and allow the microphone.</li>
 <li>Turn <b>Input</b> up until loud notes nearly fill the bar without turning it red.</li>
-<li>A browser is late: often 30 to 60 ms. If your interface has a Direct Monitor switch, turn it on and tick <b>Effects only</b>. You then hear your dry guitar at once.</li></ul></section>
+<li>A browser is late: often 50 to 120 ms, which is too much for playing in time. If your interface has a Direct Monitor switch, turn it on and tick <b>Effects only</b>. You then hear your dry guitar at once.</li></ul></section>
 <section><h2>Measure the lag on your computer</h2>
 <p>Connect a cable from an output of your interface to the chosen input and turn Direct Monitor off. Choose <b>My guitar</b>, press <b>Play</b>, then start the test. It plays five short clicks, so take your headphones off.</p>
 <button id="lag">Start lag test</button><div id="lagOut" role="status"></div></section>
@@ -317,10 +317,10 @@ const PRE = {
   'Walking bass': { octOn: 1, delOn: 1, revOn: 1, range: 146.83, octLevel: .65, growl: .5, time: 280, repeats: .15, delTone: 3000, delMix: .1, decay: 1.6, pre: 10, revTone: 5000, revMix: .2 },
   'Above the clouds': { octOn: 1, delOn: 1, revOn: 1, range: 110, octLevel: .38, growl: .25, time: 620, repeats: .55, delTone: 2600, delMix: .3, decay: 10, pre: 45, revTone: 4200, revMix: .42 },
   'Dry guitar': { octOn: 0, delOn: 0, revOn: 0 } };
-const TUN = { 'DADGAD': [38,45,50,55,57,62], 'Standard': [40,45,50,55,59,64], 'Drop D': [38,45,50,55,59,64], 'Open D': [38,45,50,54,57,62], 'CGDGAD': [36,43,50,55,57,62] };
-const P = { input: 1, output: .8, dry: 1, ...PRE['Open sky'] }; let preset = 'Open sky', tuning = 'DADGAD';
-const store = { get() { try { return JSON.parse(localStorage.getItem('low-cloud') || '{}'); } catch { return {}; } }, set() { try { localStorage.setItem('low-cloud', JSON.stringify({ P: { ...P, dry: 1 }, preset, tuning })); } catch {} } };
-{ const s = store.get(); if (s.P) for (const k in P) if (Number.isFinite(s.P[k])) P[k] = s.P[k]; if ('preset' in s) preset = s.preset; if (TUN[s.tuning]) tuning = s.tuning; }
+const TUN = { 'CGDGAD': [36,43,50,55,57,62], 'DADGAD': [38,45,50,55,57,62], 'Standard': [40,45,50,55,59,64], 'Drop D': [38,45,50,55,59,64], 'Open D': [38,45,50,54,57,62] };
+const P = { input: 1, output: .8, dry: 1, ...PRE['Open sky'] }; let preset = 'Open sky', tuning = 'CGDGAD';
+const store = { get() { try { return JSON.parse(localStorage.getItem('low-cloud') || '{}'); } catch { return {}; } }, set() { try { localStorage.setItem('low-cloud', JSON.stringify({ P: { ...P, dry: 1 }, preset, tun2: tuning })); } catch {} } };
+{ const s = store.get(); if (s.P) for (const k in P) if (Number.isFinite(s.P[k])) P[k] = s.P[k]; if ('preset' in s) preset = s.preset; if (TUN[s.tun2]) tuning = s.tun2; }
 let ctx, node, src, stream, source = 'demo', playing = false, fileBuf, demoBuf;
 const msg = t => $('#msg').textContent = t || '';
 const send = () => { if (node) node.port.postMessage({ p: P }); store.set(); };
@@ -384,7 +384,7 @@ $('[data-u=io]').insertAdjacentHTML('beforeend', '<div style="margin-top:14px;fo
 
 // a short phrase of plucked strings, calculated here
 function demo(fs) {
-  const beat = 60 / 84 / 2, bass = [38, 45, 43, 45], top = [[62,57,66,62,57,69,66], [61,57,64,69,64,61,57], [62,59,67,62,59,66,62], [64,57,62,61,57,64,61]], len = Math.round(beat * 32 * fs), b = new Float32Array(len); let seed = 7;
+  const beat = 60 / 84 / 2, bass = [36, 43, 45, 43], top = [[62,57,64,62,57,67,64], [62,59,67,62,59,57,62], [64,57,62,64,57,69,64], [62,55,59,67,62,59,57]], len = Math.round(beat * 32 * fs), b = new Float32Array(len); let seed = 7;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 1073741823 - 1;
   const pluck = (m, at, v, sec) => { const T = fs / hz(m) - .5, L = Math.floor(T), fr = T - L, n = Math.round(sec * fs), y = new Float32Array(n), br = m < 50 ? .3 : .45; let lp = 0, dc = 0;
     const at0 = .22 * T; // string pulled aside at about a fifth of its length, plus a little finger noise
