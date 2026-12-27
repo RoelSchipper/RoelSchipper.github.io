@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hare Crossing</title>
+<meta name="description" content="Help the hare across a Dutch road and canal: past bikes, cars and a tractor, over barges, to the burrows in the dyke.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#e9efe2;color:#24351f;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:14px 14px 70px;touch-action:manipulation}
+.game{width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:24px;line-height:1.15;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stats{display:flex;gap:20px;font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:20px;line-height:1.2}
+.stage{position:relative;line-height:0}
+canvas{display:block;width:100%;height:auto;border-radius:6px}
+.over{position:absolute;inset:0;background:rgba(36,53,31,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;line-height:1.45;border-radius:6px}
+.over[hidden]{display:none}
+.over h2{margin:0;font-size:28px;line-height:1.15}.over p{margin:0;max-width:34ch}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#cfdcc2;color:#24351f;font-weight:600}
+button:focus-visible{outline:3px solid #24351f;outline-offset:2px}
+.go{background:#f08a24;color:#221405;font-size:18px;min-height:50px;padding:0 28px}
+.pad{display:grid;gap:8px;user-select:none;-webkit-user-select:none}
+.pad button{min-height:54px;font-size:20px;touch-action:none}
+.help{margin:0;font-size:14px}
+
+</style>
+</head>
+<body>
+<main class="game">
+<h1>Hare Crossing</h1>
+<div class="top"><div class="stats"><div>Score<b id="score">0</b></div><div>Level<b id="lv">1</b></div><div>Hares<b id="hares">3</b></div><div>Best<b id="best">0</b></div></div><div style="display:flex;gap:8px"><button id="pause">Pause</button><button id="snd" aria-pressed="true">Sound on</button></div></div>
+<div class="stage"><canvas id="c" width="624" height="572" role="img" aria-label="A hare, a road and a canal with barges"></canvas>
+<div class="over" id="over"><h2 id="ot">Get the hare home</h2><p id="op">Cross the road, hop over the barges and fill all four burrows in the dyke. Hares can’t swim.</p><button class="go" id="go">Start hopping</button></div></div>
+<div class="pad" style="grid-template-columns:repeat(4,1fr)"><button data-a="left" aria-label="Left">←</button><button data-a="up" aria-label="Up">↑</button><button data-a="down" aria-label="Down">↓</button><button data-a="right" aria-label="Right">→</button></div>
+<p class="help">Keyboard: arrows or WASD to hop, P to pause.</p>
+</main>
+<a href="../" id="site-home" aria-label="Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a>
+<script>
+const KEY='hare-crossing-best';
+let ac=null,sound=true;
+function tone(f,d,type,v,when){if(!sound||!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+const $=i=>document.getElementById(i);
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)};
+let best=0;try{best=+localStorage.getItem(KEY)||0}catch(e){}
+function keep(s){if(s>best){best=s;try{localStorage.setItem(KEY,s)}catch(e){}}}
+
+const C=12,R=11,S=52,g=$('c').getContext('2d'),HOMES=[1,4,7,10];
+// row 0 dyke, 1-4 canal, 5 towpath, 6-9 road, 10 verge. len and gap in cells, v in cells per second
+const LANES={1:{k:'barge',len:4,n:2,v:.9},2:{k:'raft',len:2,n:3,v:-1.1},3:{k:'barge',len:3,n:3,v:1.3},4:{k:'raft',len:3,n:2,v:-.8},6:{k:'tractor',len:2,n:2,v:-.9},7:{k:'car',len:1.6,n:3,v:2},8:{k:'bike',len:.9,n:4,v:-1.5},9:{k:'car',len:1.6,n:2,v:1.4}};
+const COL=['#c8352b','#2c6db0','#f1c232','#7a4ea3'];
+let hare,lives=3,score=0,lv=1,homes=[],run=false,paused=false,last=0,far=10,dead=0,msg='';
+const SPAN=16; // lane length with room off screen
+const things=(r)=>{const l=LANES[r];return Array.from({length:l.n},(_,i)=>{let x=(i*SPAN/l.n+l.off)%SPAN;if(x<0)x+=SPAN;return x-4})};
+Object.values(LANES).forEach((l,i)=>l.off=i*1.7);
+function reset(){hare={x:5,y:10,f:0,j:0};far=10}
+function start(){wake();lives=3;score=0;lv=1;homes=[];run=true;paused=false;dead=0;reset();$('over').hidden=true;hud()}
+function hud(){$('score').textContent=score;$('lv').textContent=lv;$('hares').textContent=lives;$('best').textContent=best}
+function show(a,b,c){$('ot').textContent=a;$('op').textContent=b;$('go').textContent=c;$('over').hidden=false}
+function pause(v){if(!run)return;paused=v===undefined?!paused:v;$('pause').textContent=paused?'Resume':'Pause';if(paused)show('Resting in the grass','The hare is waiting for you.','Continue');else $('over').hidden=true}
+function lose(m,wet){if(dead)return;dead=900;msg=m;lives--;hud();wet?[300,220,150].forEach((f,i)=>tone(f,.18,'sine',.2,i*.09)):[180,120].forEach((f,i)=>tone(f,.2,'sawtooth',.1,i*.1))}
+function hop(a){if(!run||paused||dead)return;let{x,y}=hare;if(a=='left')x--;if(a=='right')x++;if(a=='up')y--;if(a=='down')y++;if(y>10||x<-.4||x>C-.6)return;
+ hare.f={up:0,right:1,down:2,left:3}[a];hare.j=1;tone(a=='up'?620:480,.07);
+ if(y==0){const h=HOMES.find(q=>Math.abs(q-x)<.62&&!homes.includes(q));if(h===undefined)return tone(140,.12,'square',.07);homes.push(h);score+=100;[523,659,784].forEach((f,i)=>tone(f,.16,'triangle',.15,i*.09));if(homes.length==4){homes=[];lv++;score+=300;[784,988,1175].forEach((f,i)=>tone(f,.2,'triangle',.15,.35+i*.1))}keep(score);reset();return hud()}
+ if(y>=5)x=Math.round(x);hare.x=Math.max(0,Math.min(C-1,x));hare.y=y;if(y<far){far=y;score+=10;hud()}}
+function update(d){for(const r in LANES){const l=LANES[r];l.off+=l.v*(1+(lv-1)*.18)*d}
+ if(hare.j>0)hare.j=Math.max(0,hare.j-d*7);
+ if(dead){dead-=d*1000;if(dead<=0){dead=0;if(lives<=0){run=false;keep(score);hud();show('No hares left',`You scored ${score} and reached level ${lv}.`,'Try again')}else reset()}return}
+ const l=LANES[hare.y];if(!l)return;const m=hare.x+.5,on=things(hare.y).find(x=>hare.y<5?m>x-.05&&m<x+l.len+.05:m>x-.22&&m<x+l.len+.22);
+ if(hare.y<5){if(on===undefined)return lose('Splash!',1);hare.x+=l.v*(1+(lv-1)*.18)*d;if(hare.x<-.6||hare.x>C-.4)lose('Drifted away!',1)}else if(on!==undefined)lose('Ouch!')}
+const rr=(x,y,w,h,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},ci=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+function drawHare(px,py,f,j,s){g.save();g.translate(px+S/2,py+S/2-j*9);g.rotate(f*Math.PI/2);g.scale(s||1,s||1);
+ const e=(x,y,a,b,r,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()};
+ e(-9,11,4.5,8,.4,'#8a5f37');e(9,11,4.5,8,-.4,'#8a5f37');e(0,6,10,13,0,'#a9764a');e(0,18,4,4,0,'#fff');e(-5,-19,3.2,10,-.22,'#a9764a');e(5,-19,3.2,10,.22,'#a9764a');e(-5,-19,1.4,7,-.22,'#f0b9a4');e(5,-19,1.4,7,.22,'#f0b9a4');e(0,-7,8,8,0,'#b9865a');e(-4,-9,1.6,1.6,0,'#1b1208');e(4,-9,1.6,1.6,0,'#1b1208');e(0,-14,1.8,1.3,0,'#5a3520');g.restore()}
+function thing(l,x,y,i){const px=x*S,w=l.len*S,d=l.v>0;g.save();if(!d){g.translate(px*2+w,0);g.scale(-1,1)}
+ if(l.k=='car'){rr(px+2,y+10,w-4,S-20,9,COL[i%4]);rr(px+w*.56,y+14,w*.16,S-28,3,'#dcecf5');rr(px+w*.16,y+15,w*.12,S-30,3,'#dcecf5');ci(px+w-6,y+16,3,'#fff6c8');ci(px+w-6,y+S-16,3,'#fff6c8')}
+ if(l.k=='tractor'){rr(px+w*.45,y+16,w*.5,S-32,5,'#3f8f3a');rr(px+w*.12,y+11,w*.42,S-22,5,'#2f6f2b');rr(px+w*.2,y+17,w*.24,S-34,3,'#dcecf5');g.fillStyle='#222';g.fillRect(px+w*.08,y+4,w*.36,8);g.fillRect(px+w*.08,y+S-12,w*.36,8);g.fillRect(px+w*.72,y+9,w*.18,6);g.fillRect(px+w*.72,y+S-15,w*.18,6)}
+ if(l.k=='bike'){g.fillStyle='#222';g.fillRect(px+1,y+24,14,4);g.fillRect(px+w-15,y+24,14,4);g.fillStyle='#d7263d';g.fillRect(px+8,y+25,w-16,2);g.fillRect(px+w-15,y+15,3,22);rr(px+13,y+17,16,18,7,COL[(i+1)%4]);ci(px+24,y+26,6,'#e8b98f')}
+ if(l.k=='barge'){g.fillStyle='#6b3f26';g.beginPath();g.moveTo(px+2,y+7);g.lineTo(px+w-20,y+7);g.quadraticCurveTo(px+w,y+S/2,px+w-20,y+S-7);g.lineTo(px+2,y+S-7);g.fill();rr(px+8,y+13,w-36,S-26,3,'#b9824f');rr(px+10,y+15,28,S-30,3,'#f4f1e6')}
+ if(l.k=='raft'){for(let k=0;k<4;k++)rr(px+2,y+6+k*10,w-4,9,4,k%2?'#b98a53':'#a87842');g.fillStyle='#6d4a22';g.fillRect(px+14,y+6,5,39);g.fillRect(px+w-19,y+6,5,39)}
+ g.restore()}
+function draw(t){const B=C*S;g.fillStyle='#5d9b47';g.fillRect(0,0,B,R*S);g.fillStyle='#3a86a8';g.fillRect(0,S,B,4*S);g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=2;for(let r=1;r<5;r++)for(let i=0;i<5;i++){const x=(i*150+r*63+t*.012)%(B+60)-40,y=r*S+20;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+9,y-6,x+18,y);g.quadraticCurveTo(x+27,y+6,x+36,y);g.stroke()}
+ g.fillStyle='#d8c08f';g.fillRect(0,5*S+7,B,S-14);g.fillStyle='#54585c';g.fillRect(0,6*S,B,4*S);g.fillStyle='#a5463c';g.fillRect(0,8*S,B,S);g.fillStyle='#f2f2ee';for(let x=8;x<B;x+=62)g.fillRect(x,7*S-2,32,4);g.fillRect(0,8*S-2,B,3);g.fillRect(0,9*S-1,B,3);
+ for(let i=0;i<9;i++){const x=i*72+20;ci(x,10*S+38,3,i%2?'#fff':'#f7d63e');ci(x+30,12,3,i%2?'#f7d63e':'#fff')}
+ for(const h of HOMES){g.fillStyle='#3a2716';g.beginPath();g.ellipse(h*S+S/2,34,25,21,0,0,7);g.fill();if(homes.includes(h))drawHare(h*S,6,2,0,.8)}
+ for(const r in LANES)things(r).forEach((x,i)=>thing(LANES[r],x,r*S,i));
+ if(hare&&run){if(dead){g.font='700 26px system-ui,sans-serif';g.textAlign='center';const x=Math.max(90,Math.min(B-90,hare.x*S+S/2)),y=hare.y*S+34;g.lineWidth=6;g.strokeStyle='#24351f';g.strokeText(msg,x,y);g.fillStyle='#fff';g.fillText(msg,x,y);g.textAlign='left'}else drawHare(hare.x*S,hare.y*S,hare.f,hare.j)}}
+function loop(t){const d=Math.min(.05,(t-last)/1000);last=t;if(run&&!paused)update(d);draw(t);requestAnimationFrame(loop)}
+$('go').onclick=()=>run?pause(false):start();$('pause').onclick=()=>pause();
+const K={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+addEventListener('keydown',e=>{if(e.key=='p'||e.key=='P')return pause();if(K[e.key]&&run&&!paused){e.preventDefault();if(!e.repeat)hop(K[e.key])}});
+document.querySelectorAll('.pad button').forEach(b=>b.onpointerdown=e=>{e.preventDefault();hop(b.dataset.a)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)pause(true)});
+hud();requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

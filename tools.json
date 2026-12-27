@@ -84,6 +84,20 @@
     "context": "Printable puzzle · in Dutch"
   },
   {
+    "folder": "falling-blocks",
+    "title": "Building Site",
+    "category": "Just for fun",
+    "description": "A falling-blocks game with building materials: stack concrete, brick, timber, steel, glass and insulation without gaps. Every eight layers the crane speeds up.",
+    "context": "Game · keyboard or touch, with sound"
+  },
+  {
+    "folder": "hare-crossing",
+    "title": "Hare Crossing",
+    "category": "Just for fun",
+    "description": "Help the hare across a Dutch road and canal: past bikes, cars and a tractor, over barges and rafts, to the four burrows in the dyke.",
+    "context": "Game · keyboard or touch, with sound"
+  },
+  {
     "folder": "church-modes",
     "title": "The church modes",
     "category": "Music",
@@ -103,5 +117,12 @@
     "category": "Music",
     "description": "A virtual pedal for fingerstyle guitar, inspired by the sound of Mike Dawes: an octave that only follows the thickest strings, delay and reverb. Turn the knobs, see on the neck which notes get the octave, and play it with the demo, a recording or your own guitar.",
     "context": "Guitar effect in the browser · with sound"
+  },
+  {
+    "folder": "presentation-timer",
+    "title": "Presentation Timer",
+    "category": "Presenting",
+    "description": "A large countdown timer for group presentations. Fill in the programme, and the clock turns orange and red near the end, rings a bell if you like, and shows how far a speaker runs over.",
+    "context": "For the lecture room · full screen"
   }
 ]

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Building Site</title>
+<meta name="description" content="A falling-blocks game with building materials: stack concrete, brick, timber, steel, glass and insulation without gaps.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#2b3a42;color:#f4f1ea;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:14px 14px 70px;touch-action:manipulation}
+.game{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px}
+h1{font-size:24px;line-height:1.15;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stats{display:flex;gap:20px;font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:20px;line-height:1.2}
+.stage{position:relative;line-height:0}
+canvas{display:block;width:100%;height:auto;border-radius:6px}
+.over{position:absolute;inset:0;background:rgba(24,33,38,.9);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;line-height:1.45;border-radius:6px}
+.over[hidden]{display:none}
+.over h2{margin:0;font-size:28px;line-height:1.15}.over p{margin:0;max-width:34ch}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 16px;background:#455a64;color:#fff;font-weight:600}
+button:focus-visible{outline:3px solid #f4f1ea;outline-offset:2px}
+.go{background:#f2b632;color:#22292d;font-size:18px;min-height:50px;padding:0 28px}
+.pad{display:grid;gap:8px;user-select:none;-webkit-user-select:none}
+.pad button{min-height:54px;font-size:20px;touch-action:none}
+.help{margin:0;font-size:14px}
+
+</style>
+</head>
+<body>
+<main class="game">
+<h1>Building Site</h1>
+<div class="top"><div class="stats"><div>Score<b id="score">0</b></div><div>Floor<b id="lv">1</b></div><div>Best<b id="best">0</b></div></div><div style="display:flex;gap:8px"><button id="pause">Pause</button><button id="snd" aria-pressed="true">Sound on</button></div></div>
+<div class="stage"><canvas id="c" width="528" height="640" role="img" aria-label="Building site with falling building elements"></canvas>
+<div class="over" id="over"><h2 id="ot">Build without gaps</h2><p id="op">Fill a whole layer and it is approved and removed. Every eight layers the crane speeds up.</p><button class="go" id="go">Start building</button></div></div>
+<div class="pad" style="grid-template-columns:repeat(5,1fr)"><button data-a="left" aria-label="Left">←</button><button data-a="right" aria-label="Right">→</button><button data-a="turn" aria-label="Turn">⟳</button><button data-a="down" aria-label="Down">↓</button><button data-a="drop" aria-label="Drop">⤓</button></div>
+<p class="help">Keyboard: arrows to move, up to turn, space to drop, P to pause.</p>
+</main>
+<a href="../" id="site-home" aria-label="Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a>
+<script>
+const KEY='building-site-best';
+let ac=null,sound=true;
+function tone(f,d,type,v,when){if(!sound||!ac)return;const t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+const $=i=>document.getElementById(i);
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)};
+let best=0;try{best=+localStorage.getItem(KEY)||0}catch(e){}
+function keep(s){if(s>best){best=s;try{localStorage.setItem(KEY,s)}catch(e){}}}
+
+const W=9,H=16,S=40,g=$('c').getContext('2d');
+// each element: cells and material
+const MAT={concrete:'#a9adab',brick:'#b5533a',timber:'#c98f4e',steel:'#5f7f9b',glass:'#9ed3d1',wool:'#e8c95a'};
+const P=[[[[0,0],[1,0],[2,0]],'timber'],[[[0,0],[1,0],[1,1]],'glass'],[[[0,0],[1,0],[0,1],[1,1]],'concrete'],[[[0,0],[1,0],[2,0],[3,0]],'steel'],[[[0,0],[1,0],[2,0],[2,1]],'brick'],[[[0,0],[1,0],[2,0],[0,1]],'brick'],[[[0,0],[1,0],[2,0],[1,1]],'steel'],[[[1,0],[2,0],[0,1],[1,1]],'wool'],[[[0,0],[1,0],[1,1],[2,1]],'wool']];
+let grid,cur,next,bag=[],score=0,layers=0,run=false,paused=false,acc=0,last=0,flash=null;
+function pick(){if(!bag.length){bag=P.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}const p=P[bag.pop()];return{c:p[0].map(q=>q.slice()),m:p[1]}}
+const wide=c=>Math.max(...c.map(q=>q[0]))+1;
+const ok=(c,x,y)=>c.every(([a,b])=>a+x>=0&&a+x<W&&b+y<H&&(b+y<0||!grid[b+y][a+x]));
+const level=()=>1+(layers/8|0), delay=()=>Math.max(110,820-level()*70);
+function spawn(){cur=next||pick();next=pick();cur.x=(W-wide(cur.c))>>1;cur.y=0;if(!ok(cur.c,cur.x,cur.y))end()}
+function start(){wake();grid=Array.from({length:H},()=>Array(W).fill(null));score=layers=0;bag=[];next=null;run=true;paused=false;acc=0;$('over').hidden=true;spawn();hud()}
+function end(){run=false;keep(score);hud();[330,262,196].forEach((f,i)=>tone(f,.3,'triangle',.14,i*.16));show('The site is full',`You scored ${score} and finished ${layers} layers.`,'Build again')}
+function show(a,b,c){$('ot').textContent=a;$('op').textContent=b;$('go').textContent=c;$('over').hidden=false}
+function hud(){$('score').textContent=score;$('lv').textContent=level();$('best').textContent=best}
+function turn(){const m=Math.max(...cur.c.map(q=>q[1])),n=cur.c.map(([a,b])=>[m-b,a]);for(const k of[0,-1,1,-2,2])if(ok(n,cur.x+k,cur.y)){cur.c=n;cur.x+=k;tone(520,.06);return}}
+function land(){for(const[a,b]of cur.c)grid[b+cur.y][a+cur.x]=cur.m;tone(110,.12,'square',.08);
+ const full=grid.map((r,i)=>r.every(Boolean)?i:-1).filter(i=>i>=0);
+ if(full.length){for(const i of full){grid.splice(i,1);grid.unshift(Array(W).fill(null))}layers+=full.length;score+=[0,50,150,300,600][full.length]*level();flash={r:full,t:performance.now()};full.forEach((_,i)=>tone(392*Math.pow(1.26,i),.22,'triangle',.15,i*.08))}
+ spawn();hud()}
+function step(soft){if(ok(cur.c,cur.x,cur.y+1)){cur.y++;if(soft)score++}else land();acc=0}
+function act(a){if(!run||paused)return;if(a=='left'&&ok(cur.c,cur.x-1,cur.y))cur.x--;if(a=='right'&&ok(cur.c,cur.x+1,cur.y))cur.x++;if(a=='turn')turn();if(a=='down')step(1);if(a=='drop'){while(ok(cur.c,cur.x,cur.y+1)){cur.y++;score+=2}land();acc=0}hud()}
+function pause(v){if(!run)return;paused=v===undefined?!paused:v;$('pause').textContent=paused?'Resume':'Pause';if(paused)show('Break','The crane is waiting.','Continue');else $('over').hidden=true}
+function cell(x,y,m,s,ghost){g.save();g.translate(x,y);if(ghost){g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.strokeRect(4,4,s-8,s-8);g.restore();return}
+ g.beginPath();g.rect(1,1,s-2,s-2);g.clip();g.fillStyle=MAT[m];g.fillRect(0,0,s,s);g.lineWidth=2;g.strokeStyle='rgba(0,0,0,.28)';g.fillStyle='rgba(0,0,0,.2)';const L=(a,b,c,d)=>{g.beginPath();g.moveTo(a*s,b*s);g.lineTo(c*s,d*s);g.stroke()};
+ if(m=='brick'){g.strokeStyle='#e2c4b4';L(0,.34,1,.34);L(0,.67,1,.67);L(.5,0,.5,.34);L(.25,.34,.25,.67);L(.75,.34,.75,.67);L(.5,.67,.5,1)}
+ if(m=='concrete')for(const[a,b,r]of[[.2,.3,.06],[.6,.2,.04],[.75,.6,.07],[.35,.7,.05],[.55,.45,.03]]){g.beginPath();g.arc(a*s,b*s,r*s,0,7);g.fill()}
+ if(m=='timber'){L(0,.25,1,.22);L(0,.5,1,.54);L(0,.78,1,.75)}
+ if(m=='steel'){g.fillStyle='rgba(255,255,255,.25)';g.fillRect(0,0,s,s*.2);g.fillRect(0,s*.8,s,s*.2);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(s/2,s/2,s*.09,0,7);g.fill()}
+ if(m=='glass'){g.strokeStyle='rgba(255,255,255,.75)';L(.15,.6,.6,.15);L(.3,.85,.85,.3)}
+ if(m=='wool'){g.strokeStyle='rgba(120,85,0,.4)';for(let i=0;i<3;i++){g.beginPath();for(let q=0;q<=8;q++)g.lineTo(q*s/8,s*(.25+i*.27)+(q%2?s*.07:-s*.07));g.stroke()}}
+ g.restore()}
+function draw(now){g.fillStyle='#1d282e';g.fillRect(0,0,528,640);g.fillStyle='#243239';g.fillRect(0,0,W*S,H*S);g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;for(let i=1;i<W;i++){g.beginPath();g.moveTo(i*S+.5,0);g.lineTo(i*S+.5,H*S);g.stroke()}
+ if(grid){grid.forEach((r,y)=>r.forEach((m,x)=>m&&cell(x*S,y*S,m,S)));
+ if(cur&&run){let y=cur.y;while(ok(cur.c,cur.x,y+1))y++;for(const[a,b]of cur.c)cell((a+cur.x)*S,(b+y)*S,cur.m,S,1);for(const[a,b]of cur.c)cell((a+cur.x)*S,(b+cur.y)*S,cur.m,S)}
+ if(flash&&now-flash.t<220){g.fillStyle=`rgba(242,182,50,${.7*(1-(now-flash.t)/220)})`;for(const r of flash.r)g.fillRect(0,r*S,W*S,S)}}
+ g.fillStyle='#f4f1ea';g.font='600 20px system-ui,sans-serif';g.fillText('On the crane',378,36);g.strokeStyle='#f2b632';g.lineWidth=3;g.beginPath();g.moveTo(444,52);g.lineTo(444,86);g.stroke();
+ if(next){const w=wide(next.c)*32;for(const[a,b]of next.c)cell(444-w/2+a*32,88+b*32,next.m,32)}
+ g.font='16px system-ui,sans-serif';Object.keys(MAT).forEach((m,i)=>{cell(380,300+i*44,m,30);g.fillStyle='#f4f1ea';g.fillText({wool:'insulation'}[m]||m,420,321+i*44)})}
+function loop(t){const d=Math.min(100,t-last);last=t;if(run&&!paused){acc+=d;if(acc>delay())step()}draw(t);requestAnimationFrame(loop)}
+$('go').onclick=()=>run?pause(false):start();$('pause').onclick=()=>pause();
+const K={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'turn',ArrowDown:'down',' ':'drop'};
+addEventListener('keydown',e=>{if(e.key=='p'||e.key=='P')return pause();if(K[e.key]&&run&&!paused){e.preventDefault();if(e.key==' '&&e.repeat)return;act(K[e.key])}});
+document.querySelectorAll('.pad button').forEach(b=>{let h;const off=()=>clearInterval(h);b.onpointerdown=e=>{e.preventDefault();act(b.dataset.a);off();if(/left|right|down/.test(b.dataset.a))h=setInterval(()=>act(b.dataset.a),130)};b.onpointerup=b.onpointerleave=b.onpointercancel=off});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)pause(true)});
+hud();requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

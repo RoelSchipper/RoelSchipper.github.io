@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presentation Timer</title>
+<meta name="description" content="A large countdown timer for group presentations, with a programme of talks, colours that warn the speaker and an optional bell.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#f3f5f7;color:#14243a;font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid #9fb0c2;background:#fff;color:#14243a;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid #0d8f8c;outline-offset:2px}
+.go{background:#0b6e6c;border-color:#0b6e6c;color:#fff;font-size:19px;min-height:52px;padding:0 28px}
+#setup{max-width:900px;margin:0 auto;padding:36px 20px 90px}
+h1{font-size:38px;line-height:1.1;margin:0 0 8px}#setup>p{margin:0 0 24px;max-width:62ch}
+.head,.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px) 84px 48px;gap:10px;margin-bottom:10px}
+.head{font-size:14px;margin-bottom:4px;color:#46586e}
+.item input,.opt input[type=number]{width:100%;min-height:44px;border:1px solid #9fb0c2;border-radius:8px;padding:0 12px;background:#fff;color:inherit}
+.item button{padding:0}
+.opt{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin:22px 0 26px}.opt label{display:flex;gap:10px;align-items:center}.opt input[type=number]{width:76px}.opt input[type=checkbox]{width:22px;height:22px}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+#show{position:fixed;inset:0;background:#10203a;color:#fff;display:flex;flex-direction:column;padding:4vh 5vw 3vh;z-index:2147483001}
+#show[hidden],#setup[hidden]{display:none}
+#what{font-size:clamp(20px,3.6vw,54px);line-height:1.15;font-weight:600;margin:0}#who{font-size:clamp(16px,2.2vw,34px);margin:.3em 0 0;min-height:1.4em;color:#c5d2e2}
+#clock{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:min(29vw,54vh);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#5fe0d3}
+#state{text-align:center;font-size:clamp(18px,2.6vw,40px);margin:0 0 2vh}
+#track{height:14px;background:#2a3d5c;border-radius:7px;overflow:hidden;margin-bottom:2.4vh}#fill{height:100%;width:100%;background:#5fe0d3}
+.warn #clock{color:#ffb545}.warn #fill{background:#ffb545}.last #clock{color:#ff8f80}.last #fill{background:#ff8f80}
+#show.done{background:#a81e1e}.done #clock{color:#fff}.done #track{visibility:hidden}.done #who{color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.bar button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.bar button.main{background:#fff;color:#10203a}
+#show button:focus-visible{outline-color:#fff}
+#show.idle .bar{opacity:0}#show.idle{cursor:none}
+@media(max-width:620px){.head{display:none}.item{grid-template-columns:minmax(0,1fr) 84px 48px;border-bottom:1px solid #cfd8e2;padding-bottom:12px}.item .t{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main id="setup">
+<h1>Presentation Timer</h1>
+<p>Fill in the talks and start. The clock turns orange and then red near the end, and keeps counting when a speaker runs over.</p>
+<div class="head"><span>Presentation</span><span>Speaker or group</span><span>Minutes</span><span></span></div>
+<div id="list"></div>
+<button id="add">Add a presentation</button>
+<div class="opt"><label>Orange with <input id="w1" type="number" min="0" max="60" value="5"> min left</label><label>Red with <input id="w2" type="number" min="0" max="60" value="1"> min left</label><label><input id="bell" type="checkbox" checked> Bell at each change</label></div>
+<div class="acts"><button class="go" id="open">Open the timer</button><button id="clear">Clear the programme</button></div>
+</main>
+<div id="show" hidden>
+<p id="what"></p><p id="who"></p>
+<div id="clock" role="timer">20:00</div>
+<p id="state"></p>
+<div id="track"><div id="fill"></div></div>
+<div class="bar"><button id="prev">Previous</button><button id="play" class="main">Start</button><button id="again">Reset</button><button id="minus" aria-label="One minute less">−1 min</button><button id="plus" aria-label="One minute more">+1 min</button><button id="nxt">Next</button><button id="full">Full screen</button><button id="back">Programme</button></div>
+</div>
+<a href="../" id="site-home" aria-label="Back to home" style="position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(16,19,26,.86);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</a>
+<script>
+const $=i=>document.getElementById(i),KEY='presentation-timer';
+const fresh=()=>[{t:'Group presentation 1',w:'',m:20},{t:'Group presentation 2',w:'',m:20}];
+let list=fresh(),i=0,total=0,left=0,end=0,on=false,phase='',ac=null,idle;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.list)&&s.list.length){list=s.list;$('w1').value=s.w1;$('w2').value=s.w2;$('bell').checked=s.bell}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({list,w1:$('w1').value,w2:$('w2').value,bell:$('bell').checked}))}catch(e){}}
+function build(){$('list').replaceChildren(...list.map((x,n)=>{const d=document.createElement('div');d.className='item';
+ const f=(k,l,c,ty)=>{const e=document.createElement('input');e.className=c;e.type=ty||'text';e.value=x[k];e.placeholder=l;e.setAttribute('aria-label',l+' '+(n+1));if(ty){e.min=1;e.max=240}e.oninput=()=>{x[k]=ty?Math.max(0,Math.min(240,+e.value||0)):e.value;save()};return e};
+ const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Remove presentation '+(n+1));b.disabled=list.length<2;b.onclick=()=>{list.splice(n,1);save();build()};
+ d.append(f('t','Presentation','t'),f('w','Speaker or group','w'),f('m','Minutes','m','number'),b);return d}))}
+$('add').onclick=()=>{list.push({t:'Group presentation '+(list.length+1),w:'',m:list[list.length-1].m||20});save();build()};
+$('clear').onclick=()=>{list=fresh();save();build()};
+['w1','w2','bell'].forEach(k=>$(k).onchange=save);
+function load(n){i=n;on=false;total=left=(list[i].m||1)*60000;phase='';paint()}
+function ding(n){if(!ac||!$('bell').checked)return;for(let k=0;k<n;k++){const t=ac.currentTime+k*.45;[880,1760,2640].forEach((f,q)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.16/(q+1),t);g.gain.exponentialRampToValueAtTime(.001,t+1.1/(q+1));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)})}}
+function toggle(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(on)left=end-Date.now();else end=Date.now()+left;on=!on;paint()}
+const mmss=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function paint(){if(on)left=end-Date.now();const s=left>0?Math.ceil(left/1000):Math.floor(-left/1000),p=left<=0?'done':left<=$('w2').value*60000?'last':left<=$('w1').value*60000?'warn':'run';
+ if(p!=phase){if(on&&phase)ding({warn:1,last:2,done:3}[p]||0);phase=p}
+ const x=list[i];$('what').textContent=x.t;$('who').textContent=x.w;$('clock').textContent=(p=='done'&&s?'+':'')+mmss(s);
+ $('state').textContent=p=='done'?'Time’s up':on?(s>=60?(s/60|0)+(s<120?' minute':' minutes')+' left':'Less than a minute left'):left==total?'Ready to start':'Paused';
+ $('fill').style.width=Math.max(0,Math.min(100,left/total*100))+'%';$('play').textContent=on?'Pause':left==total?'Start':'Continue';
+ $('prev').disabled=i==0;$('nxt').disabled=i==list.length-1;$('show').className=p+($('show').classList.contains('idle')&&on?' idle':'')}
+function wake(){$('show').classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>on&&$('show').classList.add('idle'),4000)}
+function shift(m){const d=m*60000;if(on)left=end-Date.now();if(left+d<0)return;left+=d;total=Math.max(total+d,left);if(on)end+=d;paint()}
+function close(){on=false;$('show').hidden=true;$('setup').hidden=false;if(document.fullscreenElement)document.exitFullscreen()}
+function full(){if(document.fullscreenElement)document.exitFullscreen();else if($('show').requestFullscreen)$('show').requestFullscreen().catch(()=>{})}
+$('open').onclick=()=>{$('setup').hidden=true;$('show').hidden=false;load(0);wake();$('play').focus()};
+$('play').onclick=toggle;$('again').onclick=()=>load(i);$('prev').onclick=()=>i>0&&load(i-1);$('nxt').onclick=()=>i<list.length-1&&load(i+1);$('plus').onclick=()=>shift(1);$('minus').onclick=()=>shift(-1);$('full').onclick=full;$('back').onclick=close;
+if(!document.documentElement.requestFullscreen)$('full').hidden=true;
+$('show').onpointermove=$('show').onpointerdown=wake;
+addEventListener('keydown',e=>{if($('show').hidden)return;wake();if(e.target.tagName=='BUTTON'&&(e.key==' '||e.key=='Enter'))return;const k={' ':toggle,ArrowRight:$('nxt').onclick,ArrowLeft:$('prev').onclick,f:full,F:full,r:$('again').onclick}[e.key];if(k){e.preventDefault();k()}});
+setInterval(()=>{if(!$('show').hidden&&on)paint()},200);build();
+
+</script>
+</body>
+</html>
