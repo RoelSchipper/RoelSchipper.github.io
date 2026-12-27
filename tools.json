@@ -122,7 +122,7 @@
     "folder": "presentation-timer",
     "title": "Presentation Timer",
     "category": "Presenting",
-    "description": "A large countdown timer for group presentations. Fill in the programme, and the clock turns orange and red near the end, rings a bell if you like, and shows how far a speaker runs over.",
+    "description": "A large countdown timer for group presentations. Fill in the programme, and the clock turns orange and red near the end, rings a bell and ticks like a metronome in the last 30 seconds, and shows how far a speaker runs over.",
     "context": "For the lecture room · full screen"
   }
 ]

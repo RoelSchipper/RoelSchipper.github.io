@@ -31,17 +31,17 @@ h1{font-size:38px;line-height:1.1;margin:0 0 8px}#setup>p{margin:0 0 24px;max-wi
 .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.bar button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.bar button.main{background:#fff;color:#10203a}
 #show button:focus-visible{outline-color:#fff}
 #show.idle .bar{opacity:0}#show.idle{cursor:none}
-@media(max-width:620px){.head{display:none}.item{grid-template-columns:minmax(0,1fr) 84px 48px;border-bottom:1px solid #cfd8e2;padding-bottom:12px}.item .t{grid-column:1/-1}}
+@media(max-width:620px){#setup{padding-bottom:28px}#site-home{position:static!important;margin:0 0 28px 20px}.head{display:none}.item{grid-template-columns:minmax(0,1fr) 84px 48px;border-bottom:1px solid #cfd8e2;padding-bottom:12px}.item .t{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <main id="setup">
 <h1>Presentation Timer</h1>
-<p>Fill in the talks and start. The clock turns orange and then red near the end, and keeps counting when a speaker runs over.</p>
+<p>Fill in the talks and start. The clock turns orange and then red near the end, ticks in the last seconds, and keeps counting when a speaker runs over.</p>
 <div class="head"><span>Presentation</span><span>Speaker or group</span><span>Minutes</span><span></span></div>
 <div id="list"></div>
 <button id="add">Add a presentation</button>
-<div class="opt"><label>Orange with <input id="w1" type="number" min="0" max="60" value="5"> min left</label><label>Red with <input id="w2" type="number" min="0" max="60" value="1"> min left</label><label><input id="bell" type="checkbox" checked> Bell at each change</label></div>
+<div class="opt"><label>Orange with <input id="w1" type="number" min="0" max="60" value="5"> min left</label><label>Red with <input id="w2" type="number" min="0" max="60" value="1"> min left</label><label><input id="bell" type="checkbox" checked> Bell at each change</label><label><input id="tick" type="checkbox" checked> Ticking in the last <input id="ts" type="number" min="5" max="300" value="30"> seconds</label><button id="test">Test the bell</button><button id="test2">Test the ticking</button></div>
 <div class="acts"><button class="go" id="open">Open the timer</button><button id="clear">Clear the programme</button></div>
 </main>
 <div id="show" hidden>
@@ -56,18 +56,29 @@ h1{font-size:38px;line-height:1.1;margin:0 0 8px}#setup>p{margin:0 0 24px;max-wi
 const $=i=>document.getElementById(i),KEY='presentation-timer';
 const fresh=()=>[{t:'Group presentation 1',w:'',m:20},{t:'Group presentation 2',w:'',m:20}];
 let list=fresh(),i=0,total=0,left=0,end=0,on=false,phase='',ac=null,idle;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.list)&&s.list.length){list=s.list;$('w1').value=s.w1;$('w2').value=s.w2;$('bell').checked=s.bell}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({list,w1:$('w1').value,w2:$('w2').value,bell:$('bell').checked}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.list)&&s.list.length){list=s.list;$('w1').value=s.w1;$('w2').value=s.w2;$('bell').checked=s.bell;if('tick' in s){$('tick').checked=s.tick;$('ts').value=s.ts}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({list,w1:$('w1').value,w2:$('w2').value,bell:$('bell').checked,tick:$('tick').checked,ts:$('ts').value}))}catch(e){}}
 function build(){$('list').replaceChildren(...list.map((x,n)=>{const d=document.createElement('div');d.className='item';
  const f=(k,l,c,ty)=>{const e=document.createElement('input');e.className=c;e.type=ty||'text';e.value=x[k];e.placeholder=l;e.setAttribute('aria-label',l+' '+(n+1));if(ty){e.min=1;e.max=240}e.oninput=()=>{x[k]=ty?Math.max(0,Math.min(240,+e.value||0)):e.value;save()};return e};
  const b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Remove presentation '+(n+1));b.disabled=list.length<2;b.onclick=()=>{list.splice(n,1);save();build()};
  d.append(f('t','Presentation','t'),f('w','Speaker or group','w'),f('m','Minutes','m','number'),b);return d}))}
+// one metronome tick per second, planned on the audio clock so the beat stays even
+let lastTick=1e9;
+function tock(k,n,at){const v=.18+.5*(1-(k-1)/Math.max(1,n)),t=Math.max(ac.currentTime,at),o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(k%2?1250:1700,t);o.frequency.exponentialRampToValueAtTime(k%2?700:950,t+.03);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.07)}
+function ticker(){if(!on||!ac||!$('tick').checked)return;const l=end-Date.now(),n=+$('ts').value||30,k=Math.floor(l/1000),w=l-k*1000;if(k>lastTick)lastTick=1e9;if(k>=1&&k<=n&&k<lastTick&&w<320){lastTick=k;tock(k,n,ac.currentTime+w/1000)}}
+$('test2').onclick=()=>{openSound();for(let k=5;k>0;k--)tock(k*6,30,ac.currentTime+.1+(5-k))};
+$('test').onclick=()=>{openSound();ding(1,true)};
 $('add').onclick=()=>{list.push({t:'Group presentation '+(list.length+1),w:'',m:list[list.length-1].m||20});save();build()};
 $('clear').onclick=()=>{list=fresh();save();build()};
-['w1','w2','bell'].forEach(k=>$(k).onchange=save);
+['w1','w2','bell','tick','ts'].forEach(k=>$(k).onchange=save);
 function load(n){i=n;on=false;total=left=(list[i].m||1)*60000;phase='';paint()}
-function ding(n){if(!ac||!$('bell').checked)return;for(let k=0;k<n;k++){const t=ac.currentTime+k*.45;[880,1760,2640].forEach((f,q)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.16/(q+1),t);g.gain.exponentialRampToValueAtTime(.001,t+1.1/(q+1));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)})}}
-function toggle(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(on)left=end-Date.now();else end=Date.now()+left;on=!on;paint()}
+function ding(n,test){if(!ac||!test&&!$('bell').checked)return;for(let k=0;k<n;k++){const t=ac.currentTime+k*.45;[880,1760,2640].forEach((f,q)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.5/(q+1),t);g.gain.exponentialRampToValueAtTime(.001,t+1.1/(q+1));o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.2)})}}
+function toggle(){openSound();if(on)left=end-Date.now();else end=Date.now()+left;on=!on;paint()}
+function openSound(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume();
+ if(!navigator.audioSession&&!openSound.a&&/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0){const n=4000,b=new DataView(new ArrayBuffer(44+n)),w=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,8000,true);b.setUint32(28,8000,true);b.setUint16(32,1,true);b.setUint16(34,8,true);w(36,'data');b.setUint32(40,n,true);for(let i=0;i<n;i++)b.setUint8(44+i,128);
+ const a=openSound.a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.play().catch(()=>{openSound.a=null})}}catch(e){}}
+['touchend','click','keydown'].forEach(k=>addEventListener(k,()=>{if(ac&&ac.state!='running')openSound()},{passive:true}));
 const mmss=s=>String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function paint(){if(on)left=end-Date.now();const s=left>0?Math.ceil(left/1000):Math.floor(-left/1000),p=left<=0?'done':left<=$('w2').value*60000?'last':left<=$('w1').value*60000?'warn':'run';
  if(p!=phase){if(on&&phase)ding({warn:1,last:2,done:3}[p]||0);phase=p}
@@ -84,7 +95,7 @@ $('play').onclick=toggle;$('again').onclick=()=>load(i);$('prev').onclick=()=>i>
 if(!document.documentElement.requestFullscreen)$('full').hidden=true;
 $('show').onpointermove=$('show').onpointerdown=wake;
 addEventListener('keydown',e=>{if($('show').hidden)return;wake();if(e.target.tagName=='BUTTON'&&(e.key==' '||e.key=='Enter'))return;const k={' ':toggle,ArrowRight:$('nxt').onclick,ArrowLeft:$('prev').onclick,f:full,F:full,r:$('again').onclick}[e.key];if(k){e.preventDefault();k()}});
-setInterval(()=>{if(!$('show').hidden&&on)paint()},200);build();
+setInterval(()=>{if(!$('show').hidden&&on){paint();ticker()}},100);build();
 
 </script>
 </body>
